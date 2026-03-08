@@ -1,0 +1,101 @@
+{
+  "manifest_version": 3,
+  "name": "EVIRMA 2 — экспертная аналитика продвижения и рекламы на Wildberries",
+  "description": "Бесплатный плагин для аналитики и управлению рекламой на сайте Wildberries",
+  "version": "2.28.4",
+  "version_name": "2.28.4",
+  "action": {
+    "default_icon": {
+      "16": "public/icons/icon-16.png",
+      "32": "public/icons/icon-32.png"
+    },
+    "default_popup": "src/popup/index.html"
+  },
+  "background": {
+    "service_worker": "src/background/index.ts",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "js": ["src/content/common/index.ts"],
+      "matches": ["https://*.wildberries.ru/*", "https://*.wb.ru/*", "https://wildberries.ru/*"],
+      "run_at": "document_start"
+    },
+    {
+      "css": ["src/styles/variables.css"],
+      "js": ["src/content/seller/main-world.ts"],
+      "matches": ["https://seller.wildberries.ru/*"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "css": [
+        "src/styles/variables.css",
+        "src/styles/components.css",
+        "src/styles/seller.css"
+      ],
+      "js": ["src/content/seller/index.ts"],
+      "matches": ["https://seller.wildberries.ru/*"],
+      "run_at": "document_start"
+    },
+    {
+      "css": [
+        "src/styles/variables.css",
+        "src/styles/components.css",
+        "src/styles/cmp.css"
+      ],
+      "js": ["src/content/cmp/index.ts"],
+      "matches": ["https://cmp.wildberries.ru/*"],
+      "run_at": "document_start"
+    },
+    {
+      "js": ["src/content/cmp/main-world.ts"],
+      "matches": ["https://cmp.wildberries.ru/*"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "css": [
+        "src/styles/variables.css",
+        "src/styles/components.css",
+        "src/styles/www.css"
+      ],
+      "js": ["src/content/www/index.ts"],
+      "matches": ["https://www.wildberries.ru/*"],
+      "run_at": "document_start"
+    },
+    {
+      "css": ["src/styles/variables.css"],
+      "js": ["src/content/www/main-world.ts"],
+      "matches": ["https://www.wildberries.ru/*"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ],
+  "host_permissions": [
+    "https://*.evirma.ru/*",
+    "https://www.wildberries.ru/*",
+    "https://wildberries.ru/*",
+    "https://www.seller.wildberries.ru/*",
+    "https://seller.wildberries.ru/*",
+    "https://www.cmp.wildberries.ru/*",
+    "https://cmp.wildberries.ru/*"
+  ],
+  "icons": {
+    "16": "public/icons/icon-16.png",
+    "32": "public/icons/icon-32.png",
+    "48": "public/icons/icon-64.png",
+    "64": "public/icons/icon-64.png",
+    "128": "public/icons/icon-128.png"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApiRMnu2ZN7pnD2QPHjNCiUjzxAdJqmRhRZZI4Wdtp24KMIf8mpWewyr+Jbl7VxkgYaUo6+Bwcgre48wq9aL+HleX0vKv8l/vDE3QcAtt7rvKbT3KJ7rgfCj0m/zpGkrZErQ0QDtwqq9J2alf389dygCuFz3OI/Jhimnv1K9Jn6UxH3vL5f2vydpjbKZFPHZCkIlQuwsDq9Zx7aPFJAJd0K3Zz7f+gl98utFVhFqxEpv50TfVCZT0OiKtcxjQpjcLdpOkjYZbBBmfjdFT0DSB9FY10bJh1z8llX15WbC482SnmyfwUMsWwdwyJSaZhiLDcq9adI3QnbtyhrWbyK/WbQIDAQAB",
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "permissions": ["activeTab", "storage", "unlimitedStorage"],
+  "web_accessible_resources": [
+    {
+      "matches": ["https://*.wb.ru/*", "https://*.wildberries.ru/*", "https://wildberries.ru/*"],
+      "resources": ["src/content/common/index.ts"],
+      "use_dynamic_url": false
+    }
+  ]
+}
