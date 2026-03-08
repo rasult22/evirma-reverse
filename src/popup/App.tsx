@@ -1,16 +1,16 @@
 /**
- * Popup main component
- * Original: DUsI-l_A.js → E() function
- * Shows quick action buttons for the extension
+ * Главный компонент попапа
+ * Оригинал: DUsI-l_A.js → функция E()
+ * Отображает кнопки быстрых действий расширения
  */
 import React, { useState, useEffect } from 'react';
 import { APP_CONFIG } from '@/shared/utils/constants';
 import { ExtensionMessage, RuntimeContext } from '@/shared/enums';
-// TODO: Import from components when deobfuscated
+// TODO: Импортировать из components после деобфускации
 // import { Flex, Logo, AlertMessage, Button, Icons } from '@/components/ui';
 // import { analytics } from '@/shared/api/evirma';
 
-/** Check if a URL belongs to wildberries.ru */
+/** Проверяет, принадлежит ли URL сайту wildberries.ru */
 const isWildberriesUrl = (url: string = ''): boolean => {
   try {
     const urlObj = new URL(url);
@@ -24,7 +24,7 @@ export function App() {
   const [isNonWbPage, setIsNonWbPage] = useState(true);
   const [isReady, setIsReady] = useState(false);
 
-  /** Send a message to the active tab and close the popup */
+  /** Отправляет сообщение активной вкладке и закрывает попап */
   const sendActionToActiveTab = async (action: string) => {
     const [activeTab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
     if (activeTab.id) {
@@ -32,12 +32,12 @@ export function App() {
         source: RuntimeContext.PopUp,
         action,
       });
-      // Close popup
+      // Закрыть попап
       chrome.extension.getViews({ type: 'popup' })?.[0]?.close();
     }
   };
 
-  /** Open API key modal on CMP page, or navigate to CMP first */
+  /** Открывает модальное окно ввода API-ключа на странице CMP, или сначала переходит на CMP */
   const handleApiKeyClick = async () => {
     const [cmpTab] = await chrome.tabs.query({
       url: ['https://cmp.wildberries.ru/*', 'https://cmp-new.wildberries.ru/*'],
@@ -63,13 +63,13 @@ export function App() {
         setIsReady(true);
       }
     })();
-    // TODO: analytics.pageView('popup');
+    // TODO: analytics.pageView('popup'); // аналитика просмотра страницы попапа
   }, []);
 
   return (
     <div style={{ width: isNonWbPage && isReady ? 410 : 340, padding: 16 }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center' }}>
-        {/* TODO: Replace with Logo component */}
+        {/* TODO: Заменить на компонент Logo */}
         <h2 style={{ fontSize: '2em' }}>EVIRMA 2</h2>
 
         {isNonWbPage && isReady && (

@@ -1,18 +1,18 @@
 /**
- * Application-wide constants: branding, Wildberries URLs, EVIRMA service
- * links, Telegram channels, and outbound route templates.
+ * Глобальные константы приложения: брендинг, URL-адреса Wildberries, ссылки
+ * сервиса EVIRMA, Telegram-каналы и шаблоны маршрутов для исходящих переходов.
  *
- * Original: BKLOnF_E.js
+ * Оригинал: BKLOnF_E.js
  */
 
 // ---------------------------------------------------------------------------
-// Build flags
+// Флаги сборки
 // ---------------------------------------------------------------------------
 
 const IS_DEV = false;
 
 // ---------------------------------------------------------------------------
-// App config
+// Конфигурация приложения
 // ---------------------------------------------------------------------------
 
 export interface TelegramChannel {
@@ -42,11 +42,11 @@ export interface EvirmaConfig {
 }
 
 export interface OutRouteTemplates {
-  /** Search page — replace `:search` with the query string. */
+  /** Страница поиска — заменить `:search` на строку запроса. */
   marketPlaceSearch: string;
-  /** Product detail page — replace `:id` with the WB article ID. */
+  /** Страница детальной информации о товаре — заменить `:id` на артикул WB. */
   marketPlaceProduct: string;
-  /** Opens the CMP API-token modal in the seller portal. */
+  /** Открывает модальное окно API-токена CMP в кабинете продавца. */
   cmpOpenApiModal: string;
 }
 

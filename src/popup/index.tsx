@@ -1,6 +1,6 @@
 /**
- * Popup entry point
- * Original: DUsI-l_A.js
+ * Точка входа попапа
+ * Оригинал: DUsI-l_A.js
  */
 import React from 'react';
 import { createRoot } from 'react-dom/client';

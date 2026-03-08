@@ -1,21 +1,22 @@
 /**
- * Marketplace search settings and WB search request interceptor.
- * Deobfuscated from CiERx-fr.js
+ * Настройки поиска маркетплейса и перехватчик поисковых запросов WB.
+ * Деобфусцировано из CiERx-fr.js
  *
- * Manages search configuration (appType, auth, A/B testing, personalization)
- * and intercepts WB search API requests to modify headers/params based on settings.
+ * Управляет конфигурацией поиска (appType, авторизация, A/B-тестирование, персонализация)
+ * и перехватывает запросы к поисковому API WB для изменения заголовков/параметров
+ * на основе настроек.
  */
 
-import { appConfig } from '../utils/constants'; // mapped from ./BKLOnF_E.js
+import { appConfig } from '../utils/constants'; // соответствует ./BKLOnF_E.js
 
 // ---------------------------------------------------------------------------
-// Entity Path Builder
+// Построитель пути сущности
 // ---------------------------------------------------------------------------
 
 /**
- * Creates a chainable entity path builder.
- * Each call appends a segment: createEntityPath("detail")("sub") => "entity/marketplace/detail/sub"
- * Calling with no argument or undefined returns the current path string.
+ * Создаёт цепочечный построитель пути сущности.
+ * Каждый вызов добавляет сегмент: createEntityPath("detail")("sub") => "entity/marketplace/detail/sub"
+ * Вызов без аргумента или с undefined возвращает текущую строку пути.
  */
 export const createEntityPath = (basePath: string) => {
   const build = (currentPath: string) =>
@@ -30,7 +31,7 @@ export const createEntityPath = (basePath: string) => {
 const marketplacePath = createEntityPath('entity/marketplace');
 
 // ---------------------------------------------------------------------------
-// WB App Type Enum
+// Перечисление типов приложения WB
 // ---------------------------------------------------------------------------
 
 export enum AppType {
@@ -49,7 +50,7 @@ export enum Spp {
 }
 
 // ---------------------------------------------------------------------------
-// Search Settings Model
+// Модель настроек поиска
 // ---------------------------------------------------------------------------
 
 const searchSettingsPath = marketplacePath('search-settings');
@@ -75,14 +76,14 @@ export const searchSettingsConfig = {
   } as SearchSettings,
 };
 
-// Load persisted settings from localStorage (or use defaults)
+// Загружаем сохранённые настройки из localStorage (или используем значения по умолчанию)
 const persistedJson = localStorage.getItem(searchSettingsConfig.localStorageKey.data);
 const currentSettings: SearchSettings = persistedJson
   ? JSON.parse(persistedJson)
   : searchSettingsConfig.defaultSettings;
 
 // ---------------------------------------------------------------------------
-// WB Search Request Interceptor
+// Перехватчик поисковых запросов WB
 // ---------------------------------------------------------------------------
 
 interface InterceptedRequest {
@@ -96,10 +97,10 @@ interface InterceptContext {
 }
 
 /**
- * Intercepts Wildberries `/common/v18/search` requests to apply
- * the user's search settings (app type, auth, personalization, A/B testing).
+ * Перехватывает запросы Wildberries к `/common/v18/search` для применения
+ * пользовательских настроек поиска (тип приложения, авторизация, персонализация, A/B-тестирование).
  *
- * This runs as a fetch interceptor in the content script.
+ * Выполняется в виде fetch-перехватчика в контент-скрипте.
  */
 export const interceptSearchRequest = async (
   { url, init }: InterceptedRequest,
@@ -110,12 +111,12 @@ export const interceptSearchRequest = async (
   const headers = new Headers(init.headers);
   const hasAuthorization = headers.has('authorization');
 
-  // Set app type
+  // Устанавливаем тип приложения
   if (currentSettings.appType) {
     url.searchParams.set('appType', currentSettings.appType.toString());
   }
 
-  // Handle auth settings
+  // Обрабатываем настройки авторизации
   if (hasAuthorization) {
     if (!currentSettings.withAuth) {
       headers.delete('authorization');
@@ -128,7 +129,7 @@ export const interceptSearchRequest = async (
     }
   }
 
-  // Handle A/B testing settings
+  // Обрабатываем настройки A/B-тестирования
   if (!currentSettings.withAbTesting) {
     const splitInfoRaw = localStorage.getItem(searchSettingsConfig.localStorageKey.splitInfo) || '{}';
     const splitInfo = JSON.parse(splitInfoRaw);
@@ -142,9 +143,9 @@ export const interceptSearchRequest = async (
     }
   }
 
-  // Execute the modified fetch
+  // Выполняем модифицированный fetch-запрос
   context.setResponse(await context.originalFetch(url, { ...init, headers }));
 };
 
-// Re-export for use in other modules
+// Реэкспорт для использования в других модулях
 export { AppType as WBAppType };

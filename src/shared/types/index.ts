@@ -1,34 +1,34 @@
 /**
- * Shared type definitions for EVIRMA 2
+ * Общие определения типов для EVIRMA 2
  */
 
-/** Chrome extension message envelope */
+/** Конверт сообщения расширения Chrome */
 export interface ExtensionMessageEnvelope<T = unknown> {
   source: number;
   action: number;
   data?: T;
 }
 
-/** Tab info for message routing */
+/** Информация о вкладке для маршрутизации сообщений */
 export interface TabInfo {
   tabId?: number;
   url?: string;
 }
 
-/** Storage value wrapper with expiration */
+/** Обёртка значения хранилища с поддержкой срока истечения */
 export interface StorageValue<T = unknown> {
   data: T;
   expiredAt?: string;
 }
 
-/** API error response */
+/** Ответ API с ошибкой */
 export interface ApiError {
   message: string;
   code?: string | number;
   details?: unknown;
 }
 
-/** WB product basic info */
+/** Базовая информация о товаре WB */
 export interface WbProduct {
   id: number;
   name: string;
@@ -36,7 +36,7 @@ export interface WbProduct {
   supplierId?: number;
 }
 
-/** WB campaign info */
+/** Информация о рекламной кампании WB */
 export interface WbCampaign {
   id: number;
   name: string;

@@ -1,29 +1,29 @@
 /**
- * MAIN world script for seller.wildberries.ru.
+ * Скрипт MAIN world для seller.wildberries.ru.
  *
- * Original files:
- *   - assets/DQ1Pim6d.js  (bootstrap loader, runs in MAIN world)
- *   - js/BWssyd18.js      (installs interceptors, loaded by DQ1Pim6d.js)
- *   - js/DU3GqCtv.js      (localStorage interceptor + event emitter)
- *   - js/RwTJjIe1.js      (fetch interceptor)
- *   - js/YTdlbIqx.js      (response body parser, used by fetch interceptor)
+ * Оригинальные файлы:
+ *   - assets/DQ1Pim6d.js  (загрузчик-бутстрап, выполняется в MAIN world)
+ *   - js/BWssyd18.js      (устанавливает перехватчики, загружается DQ1Pim6d.js)
+ *   - js/DU3GqCtv.js      (перехватчик localStorage + эмиттер событий)
+ *   - js/RwTJjIe1.js      (перехватчик fetch)
+ *   - js/YTdlbIqx.js      (парсер тела ответа, используется перехватчиком fetch)
  *
- * This script runs in the page's JavaScript context (MAIN world), giving it
- * direct access to the page's `window.fetch`, `localStorage`, and other
- * built-in APIs. It installs two interceptors:
+ * Скрипт выполняется в JavaScript-контексте страницы (MAIN world), что даёт ему
+ * прямой доступ к `window.fetch`, `localStorage` и другим встроенным API страницы.
+ * Устанавливает два перехватчика:
  *
- * 1. **localStorage interceptor** -- Monkey-patches `localStorage.setItem`
- *    so that every write also emits a `CustomEvent` through the shared
- *    bridge emitter. This allows the content script (isolated world) to
- *    observe storage changes made by the WB seller dashboard.
+ * 1. **Перехватчик localStorage** -- монки-патчит `localStorage.setItem`
+ *    так, чтобы каждая запись также генерировала `CustomEvent` через общий
+ *    bridge-эмиттер. Это позволяет контент-скрипту (изолированный мир)
+ *    наблюдать за изменениями хранилища, производимыми личным кабинетом продавца WB.
  *
- * 2. **fetch interceptor** -- Monkey-patches `window.fetch` to run a
- *    middleware pipeline around every network request, emitting events for
- *    both outgoing requests and incoming responses. This lets the content
- *    script observe API calls made by the WB seller dashboard.
+ * 2. **Перехватчик fetch** -- монки-патчит `window.fetch` для запуска
+ *    middleware-пайплайна вокруг каждого сетевого запроса с генерацией событий
+ *    как для исходящих запросов, так и для входящих ответов. Позволяет контент-скрипту
+ *    наблюдать за API-вызовами личного кабинета продавца WB.
  *
- * Both interceptors communicate with the isolated-world content script via
- * `document`-level `CustomEvent`s using a fixed UUID as the channel name.
+ * Оба перехватчика общаются с контент-скриптом изолированного мира через
+ * `CustomEvent`-ы на уровне `document`, используя фиксированный UUID в качестве имени канала.
  */
 
 import {
@@ -51,7 +51,7 @@ import type {
 } from "@/shared/bridge/fetch-interceptor";
 
 // ---------------------------------------------------------------------------
-// Types
+// Типы
 // ---------------------------------------------------------------------------
 
 interface PerformanceInfo {
@@ -60,20 +60,20 @@ interface PerformanceInfo {
 }
 
 // ---------------------------------------------------------------------------
-// Interceptor installation
+// Установка перехватчиков
 // ---------------------------------------------------------------------------
 
 /**
- * Install all MAIN-world interceptors for the seller page.
+ * Устанавливает все перехватчики MAIN world для страницы продавца.
  *
- * This is the main side-effect of this module. When the script executes in
- * the MAIN world:
- *   1. `localStorage.setItem` is patched to emit bridge events.
- *   2. `window.fetch` is patched to emit bridge events for every request
- *      and response.
+ * Это основной побочный эффект данного модуля. При выполнении скрипта
+ * в MAIN world:
+ *   1. `localStorage.setItem` патчится для генерации bridge-событий.
+ *   2. `window.fetch` патчится для генерации bridge-событий на каждый
+ *      запрос и ответ.
  *
- * The content script in the isolated world listens for these events to
- * observe the seller dashboard's network traffic and storage writes.
+ * Контент-скрипт изолированного мира слушает эти события, чтобы
+ * наблюдать за сетевым трафиком и записями в хранилище личного кабинета продавца.
  */
 function installInterceptors(): void {
   installLocalStorageInterceptor();
@@ -81,27 +81,27 @@ function installInterceptors(): void {
 }
 
 // ---------------------------------------------------------------------------
-// Bootstrap
+// Инициализация
 // ---------------------------------------------------------------------------
 
-// Install interceptors immediately when this module is loaded in MAIN world.
+// Устанавливаем перехватчики сразу при загрузке модуля в MAIN world.
 installInterceptors();
 
 // ---------------------------------------------------------------------------
-// Entry point (called by the loader with perf timing)
+// Точка входа (вызывается загрузчиком с данными о производительности)
 // ---------------------------------------------------------------------------
 
 /**
- * Called by the MAIN world bootstrap loader (DQ1Pim6d.js) after the module
- * has been dynamically imported. Receives performance timing information.
+ * Вызывается загрузчиком MAIN world (DQ1Pim6d.js) после динамического
+ * импорта модуля. Принимает информацию о времени выполнения.
  *
- * In the original code, `DQ1Pim6d.js` is a self-executing function that:
- *   1. Records `performance.now()` as `injectTime`
- *   2. Dynamically imports this module (`BWssyd18.js`)
- *   3. Calls `onExecute({ perf: { injectTime, loadTime } })`
+ * В оригинальном коде `DQ1Pim6d.js` — самовызывающаяся функция, которая:
+ *   1. Записывает `performance.now()` как `injectTime`
+ *   2. Динамически импортирует этот модуль (`BWssyd18.js`)
+ *   3. Вызывает `onExecute({ perf: { injectTime, loadTime } })`
  *
- * Since the interceptors are already installed at module load time (above),
- * this function serves only as a lifecycle hook for performance tracking.
+ * Поскольку перехватчики уже установлены при загрузке модуля (выше),
+ * эта функция служит только хуком жизненного цикла для отслеживания производительности.
  */
 export function onExecute(perf?: { perf: PerformanceInfo }): void {
   if (perf) {
@@ -114,17 +114,17 @@ export function onExecute(perf?: { perf: PerformanceInfo }): void {
 }
 
 // ---------------------------------------------------------------------------
-// Re-exports (so consumers can access the emitter/interceptor types)
+// Реэкспорты (чтобы потребители могли получить доступ к типам эмиттера/перехватчика)
 // ---------------------------------------------------------------------------
 
 export {
-  // Event emitter
+  // Эмиттер событий
   bridgeEmitter,
   LocalStorageInterceptEvents,
   type EventEmitter,
   type InterceptedSetItemPayload,
 
-  // Fetch interceptor
+  // Перехватчик fetch
   FetchInterceptEvents,
   type FetchInterceptorHandle,
   type FetchMiddleware,
@@ -134,6 +134,6 @@ export {
   type InterceptedResponseDetail,
   type InterceptedRequestResponseDetail,
 
-  // Performance
+  // Производительность
   type PerformanceInfo,
 };

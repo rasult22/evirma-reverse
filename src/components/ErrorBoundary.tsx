@@ -1,15 +1,15 @@
 /**
- * Error Boundary and domain-specific data modules.
- * Deobfuscated from BnOOFOkj.js
+ * Error Boundary и модули данных для конкретных доменов.
+ * Деобфусцировано из BnOOFOkj.js
  *
- * This module exports:
- * - Keyword API and query hooks
- * - Promotion/creative panel data
- * - Product model transformation
- * - Search metadata hooks
- * - Plugin version check (update banner)
- * - Supplier list configuration
- * - ErrorFallback component for WB auth/session errors
+ * Модуль экспортирует:
+ * - API ключевых слов и хуки запросов
+ * - Данные рекламных панелей (промо-креативы)
+ * - Преобразование модели товара
+ * - Хуки метаданных поиска
+ * - Проверка версии плагина (баннер обновления)
+ * - Конфигурация списка поставщиков
+ * - Компонент ErrorFallback для ошибок авторизации/сессии WB
  */
 
 import React from 'react';
@@ -32,11 +32,11 @@ import {
 import { Icon, Button, Flex, AlertMessage } from '../components/ui/core';
 import { createEntityPath } from '../shared/marketplace/searchSettings';
 import { appConfig } from '../shared/utils/constants';
-import { DefaultErrorFallback } from '../shared/api/client'; // `K` from DB-IGGvy.js
-import { useStore } from '../shared/utils/helpers'; // zustand create mapped from D59klTH8.js `g`
+import { DefaultErrorFallback } from '../shared/api/client'; // `K` из DB-IGGvy.js
+import { useStore } from '../shared/utils/helpers'; // zustand create, взято из D59klTH8.js `g`
 
 // ---------------------------------------------------------------------------
-// Keyword API
+// API ключевых слов
 // ---------------------------------------------------------------------------
 
 const KEYWORD_BASE_URL = '/v1/keyword';
@@ -58,7 +58,7 @@ function fetchKeywordList(params: KeywordListRequest) {
 const keywordApi = { getList: fetchKeywordList };
 
 // ---------------------------------------------------------------------------
-// Keyword data parsing
+// Разбор данных ключевых слов
 // ---------------------------------------------------------------------------
 
 interface KeywordResponse {
@@ -79,14 +79,14 @@ function parseKeywordResponse(
 }
 
 // ---------------------------------------------------------------------------
-// Keyword model query keys
+// Ключи запросов модели ключевых слов
 // ---------------------------------------------------------------------------
 
 const keywordModelName = createModelName;
 
 const keywordQueryKey = (...parts: string[]) => [keywordModelName.modelName, ...parts];
 
-// Memoized selector factory: only picks specified keyword keys from the result
+// Мемоизированная фабрика селекторов: выбирает из результата только указанные ключи ключевых слов
 const selectorCache = new WeakMap<string[], (data: Record<string, any>) => Record<string, any>>();
 
 function createKeywordSelector(keywords: string[]) {
@@ -105,7 +105,7 @@ function createKeywordSelector(keywords: string[]) {
 }
 
 // ---------------------------------------------------------------------------
-// useKeywordList — React Query hook for keyword data
+// useKeywordList — хук React Query для данных ключевых слов
 // ---------------------------------------------------------------------------
 
 interface UseKeywordListParams {
@@ -136,7 +136,7 @@ export function useKeywordList({ keywords, trusted }: UseKeywordListParams) {
 }
 
 // ---------------------------------------------------------------------------
-// useKeywordListMutation — mutation to fetch and cache keywords
+// useKeywordListMutation — мутация для загрузки и кэширования ключевых слов
 // ---------------------------------------------------------------------------
 
 export function useKeywordListMutation() {
@@ -164,7 +164,7 @@ export function useKeywordListMutation() {
 }
 
 // ---------------------------------------------------------------------------
-// Promotion Creatives (Ad Panels)
+// Промо-креативы (рекламные панели)
 // ---------------------------------------------------------------------------
 
 const PROMOTIONS_DATA_URL = '/vol0/data';
@@ -217,7 +217,7 @@ function parsePromotionCreatives(response?: PromotionCreativesResponse): Record<
 
 const promotionQueryKey = (...parts: string[]) => [promotionPanelDefaults.modelName, ...parts];
 
-/** Hook to fetch promotion creative panels. */
+/** Хук для загрузки рекламных промо-панелей. */
 export function usePromotionCreatives() {
   return useQuery({
     queryKey: promotionQueryKey(),
@@ -232,7 +232,7 @@ export function usePromotionCreatives() {
 }
 
 // ---------------------------------------------------------------------------
-// Product Model
+// Модель товара
 // ---------------------------------------------------------------------------
 
 interface RawProduct {
@@ -309,7 +309,7 @@ export function transformProduct({
 }
 
 // ---------------------------------------------------------------------------
-// Advert / Rocket Icon
+// Рекламный значок / иконка ракеты
 // ---------------------------------------------------------------------------
 
 const advertIconStyles = { icon: 'hIuURf3' };
@@ -318,7 +318,7 @@ interface AdvertIconProps {
   value?: boolean;
 }
 
-/** Shows a rocket icon if the product is an advertisement. */
+/** Показывает иконку ракеты, если товар является рекламным. */
 export const AdvertIcon: React.FC<AdvertIconProps> = ({ value }) => {
   if (!value) return null;
   return React.createElement(
@@ -329,7 +329,7 @@ export const AdvertIcon: React.FC<AdvertIconProps> = ({ value }) => {
 };
 
 // ---------------------------------------------------------------------------
-// Product Detail Model
+// Детальная модель товара
 // ---------------------------------------------------------------------------
 
 const detailEntityPath = createEntityPath('detail');
@@ -381,7 +381,7 @@ export function transformProductDetail(
 }
 
 // ---------------------------------------------------------------------------
-// Product Detail Query
+// Запрос детальных данных товара
 // ---------------------------------------------------------------------------
 
 const productDetailQueryKey = (...parts: any[]) => [productDetailConfig.modelName, ...parts];
@@ -402,7 +402,7 @@ export function useProductDetailList(params: ProductSearchParams) {
 }
 
 // ---------------------------------------------------------------------------
-// Blue Button (styled variant)
+// Синяя кнопка (стилизованный вариант)
 // ---------------------------------------------------------------------------
 
 const blueButtonStyles = { button: 'Ba3EFFC' };
@@ -419,7 +419,7 @@ const BlueButton: React.FC<BlueButtonProps> = ({ className, ...rest }) => {
 };
 
 // ---------------------------------------------------------------------------
-// Plugin Latest Version
+// Актуальная версия плагина
 // ---------------------------------------------------------------------------
 
 const pluginVersionModelName = createEntityPath('plugin-latest-version');
@@ -449,7 +449,7 @@ function usePluginLatestVersion() {
   });
 }
 
-/** Returns the latest version string if it differs from the current release, else undefined. */
+/** Возвращает строку последней версии, если она отличается от текущего релиза, иначе undefined. */
 function useNewVersionAvailable(): string | undefined {
   const result = useSuspenseQuery(usePluginLatestVersion());
   if (result.data.version !== appConfig.release) {
@@ -459,7 +459,7 @@ function useNewVersionAvailable(): string | undefined {
 }
 
 // ---------------------------------------------------------------------------
-// Version Update Banner
+// Баннер обновления версии
 // ---------------------------------------------------------------------------
 
 const versionBannerStyles = {
@@ -467,7 +467,7 @@ const versionBannerStyles = {
   version: 'DHIYg3r',
 };
 
-/** Shows an update banner when a new plugin version is available. */
+/** Показывает баннер обновления, когда доступна новая версия плагина. */
 export const VersionUpdateBanner: React.FC = () => {
   const newVersion = useNewVersionAvailable();
 
@@ -500,7 +500,7 @@ export const VersionUpdateBanner: React.FC = () => {
 };
 
 // ---------------------------------------------------------------------------
-// Search Metadata
+// Метаданные поиска
 // ---------------------------------------------------------------------------
 
 const searchMetadataModelName = createEntityPath('search-metadata');
@@ -575,7 +575,7 @@ export function useSearchMetadata(params: UseSearchMetadataParams) {
 }
 
 // ---------------------------------------------------------------------------
-// Modal store (Zustand)
+// Хранилище модальных окон (Zustand)
 // ---------------------------------------------------------------------------
 
 interface ModalState {
@@ -589,7 +589,7 @@ export const useModalStore = useStore<ModalState>((set) => ({
 }));
 
 // ---------------------------------------------------------------------------
-// Supplier List Config
+// Конфигурация списка поставщиков
 // ---------------------------------------------------------------------------
 
 const supplierListModelName = createEntityPath('supplier-list');
@@ -602,7 +602,7 @@ export const supplierListConfig = {
 };
 
 // ---------------------------------------------------------------------------
-// Error Fallback Component
+// Компонент запасного отображения ошибки
 // ---------------------------------------------------------------------------
 
 const errorFallbackStyles = { list: 'lRUCrEE' };
@@ -614,11 +614,11 @@ interface ErrorFallbackProps {
 }
 
 /**
- * Custom error fallback for WB auth/session errors.
+ * Кастомный компонент запасного отображения для ошибок авторизации/сессии WB.
  *
- * If the error is a network/auth/unauthorized error, shows instructions
- * to navigate to seller.wildberries.ru and retry.
- * Otherwise, delegates to the default error fallback.
+ * Если ошибка является сетевой, авторизационной или связана с отсутствием прав,
+ * показывает инструкцию перейти на seller.wildberries.ru и повторить попытку.
+ * В остальных случаях делегирует обработку стандартному компоненту ошибки.
  */
 export const ErrorFallback: React.FC<ErrorFallbackProps> = ({
   error,
@@ -627,7 +627,7 @@ export const ErrorFallback: React.FC<ErrorFallbackProps> = ({
 }) => {
   if (!error) return null;
 
-  // Handle WB authentication / session errors
+  // Обработка ошибок аутентификации / сессии WB
   if (error instanceof UnauthorizedError || error instanceof AuthRequiredError || isNetworkError(error)) {
     return React.createElement(AlertMessage, {
       type: 'warning',
@@ -663,7 +663,7 @@ export const ErrorFallback: React.FC<ErrorFallbackProps> = ({
     });
   }
 
-  // Default error fallback for other errors
+  // Стандартный компонент ошибки для остальных случаев
   return React.createElement(DefaultErrorFallback, {
     error,
     resetErrorBoundary,

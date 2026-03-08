@@ -1,42 +1,41 @@
 /**
- * MAIN world script for www.wildberries.ru
+ * Скрипт MAIN world для www.wildberries.ru
  *
- * This script runs in the page's JavaScript context (not the extension's
- * isolated world). It installs two interceptors:
+ * Выполняется в JavaScript-контексте страницы (не в изолированном мире расширения).
+ * Устанавливает два перехватчика:
  *
- * 1. **localStorage interceptor** -- monkey-patches `localStorage.setItem`
- *    so writes emit CustomEvents the content-script can listen for.
+ * 1. **Перехватчик localStorage** -- монки-патчит `localStorage.setItem`
+ *    так, чтобы записи генерировали CustomEvent-ы, которые может слушать контент-скрипт.
  *
- * 2. **fetch interceptor** -- monkey-patches `window.fetch` to observe and
- *    optionally modify every network request/response. The WWW-specific
- *    search middleware is injected here so that the extension can control
- *    query parameters (appType, auth, personalisation, A/B testing) on
- *    Wildberries catalogue search API calls.
+ * 2. **Перехватчик fetch** -- монки-патчит `window.fetch` для наблюдения и
+ *    опционального изменения каждого сетевого запроса/ответа. Здесь же подключается
+ *    WWW-специфичный поисковый middleware, позволяющий расширению управлять
+ *    параметрами запроса (appType, авторизация, персонализация, A/B-тесты)
+ *    при обращениях к API каталога Wildberries.
  *
- * Original files:
- *   entry  -- assets/9UWeNsFd.js
- *   module -- js/BEvRwJ2i.js
+ * Оригинальные файлы:
+ *   точка входа -- assets/9UWeNsFd.js
+ *   модуль      -- js/BEvRwJ2i.js
  */
 
 import { installLocalStorageInterceptor } from "@/shared/bridge/event-emitter";
 import { installFetchInterceptor } from "@/shared/bridge/fetch-interceptor";
 import { searchRequestMiddleware } from "@/content/www/middleware/search-request";
 
-// ── Bootstrap ───────────────────────────────────────────────────────────
+// ── Инициализация ────────────────────────────────────────────────────────
 
 /**
- * Entry point called by the MAIN world content-script loader.
+ * Точка входа, вызываемая загрузчиком контент-скрипта MAIN world.
  */
 export function onExecute(_context?: {
   perf: { injectTime: number; loadTime: number };
 }): void {
-  // 1. Intercept localStorage writes so the isolated-world content script
-  //    can observe storage mutations made by the host page.
+  // 1. Перехватываем запись в localStorage, чтобы контент-скрипт изолированного мира
+  //    мог наблюдать за изменениями хранилища, производимыми страницей.
   installLocalStorageInterceptor();
 
-  // 2. Install the fetch interceptor and register the search-request
-  //    middleware that tweaks catalogue search API calls based on the
-  //    user's extension settings.
+  // 2. Устанавливаем перехватчик fetch и регистрируем middleware поискового запроса,
+  //    который корректирует вызовы API каталога в зависимости от настроек расширения пользователя.
   const fetchInterceptor = installFetchInterceptor();
   fetchInterceptor.addHandlers([searchRequestMiddleware]);
 }

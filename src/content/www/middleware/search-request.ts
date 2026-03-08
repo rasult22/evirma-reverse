@@ -1,17 +1,17 @@
 /**
- * Fetch middleware that intercepts Wildberries catalogue search API calls
- * (`/common/v18/search`) and modifies request parameters based on the
- * user's extension settings.
+ * Fetch middleware, перехватывающий вызовы API каталога Wildberries
+ * (`/common/v18/search`) и изменяющий параметры запроса в соответствии
+ * с настройками расширения пользователя.
  *
- * This middleware runs in the MAIN world (page JS context) inside the
- * fetch interceptor pipeline.  It allows the extension to:
+ * Middleware выполняется в MAIN world (JS-контекст страницы) внутри
+ * пайплайна перехватчика fetch. Позволяет расширению:
  *
- *   - Override the `appType` query parameter (Web / Android / iOS)
- *   - Strip the `authorization` header when the user disables auth
- *   - Remove user-data headers and personalisation params when disabled
- *   - Strip A/B testing split parameters when disabled
+ *   - Переопределять параметр `appType` (Web / Android / iOS)
+ *   - Удалять заголовок `authorization`, если пользователь отключил авторизацию
+ *   - Удалять заголовки пользовательских данных и параметры персонализации при отключении
+ *   - Удалять параметры A/B-тестирования при их отключении
  *
- * Original file: js/CiERx-fr.js (export `i` -> `b`)
+ * Оригинальный файл: js/CiERx-fr.js (экспорт `i` -> `b`)
  */
 
 import type {
@@ -21,7 +21,7 @@ import type {
 } from "@/shared/bridge/fetch-interceptor";
 import { AppType } from "@/shared/enums";
 
-// ── Settings types ──────────────────────────────────────────────────────
+// ── Типы настроек ───────────────────────────────────────────────────────
 
 export interface SearchSettings {
   appType: AppType;
@@ -30,7 +30,7 @@ export interface SearchSettings {
   withPersonalization: boolean;
 }
 
-// ── Local-storage keys for persisted settings ───────────────────────────
+// ── Ключи localStorage для хранения настроек ────────────────────────────
 
 const SETTINGS_LOCAL_STORAGE_KEY = "evirma-search-settings";
 const SPLIT_INFO_LOCAL_STORAGE_KEY = "evirma-split-info";
@@ -42,24 +42,24 @@ const DEFAULT_SETTINGS: SearchSettings = {
   withPersonalization: false,
 };
 
-// ── Read persisted settings ─────────────────────────────────────────────
+// ── Чтение сохранённых настроек ─────────────────────────────────────────
 
 const storedJson = localStorage.getItem(SETTINGS_LOCAL_STORAGE_KEY);
 const settings: SearchSettings = storedJson
   ? JSON.parse(storedJson)
   : DEFAULT_SETTINGS;
 
-// ── Middleware implementation ────────────────────────────────────────────
+// ── Реализация middleware ────────────────────────────────────────────────
 
 /**
- * Intercepts requests to the WB search endpoint and applies the user's
- * extension settings to query parameters and headers.
+ * Перехватывает запросы к поисковому эндпоинту WB и применяет настройки
+ * расширения пользователя к параметрам запроса и заголовкам.
  */
 export const searchRequestMiddleware: FetchMiddleware = async (
   { url, init }: NormalizedFetchArgs,
   context: FetchMiddlewareContext,
 ): Promise<void> => {
-  // Only intercept the catalogue search API
+  // Перехватываем только API каталогового поиска
   if (!url.pathname.includes("/common/v18/search")) {
     return;
   }
@@ -67,12 +67,12 @@ export const searchRequestMiddleware: FetchMiddleware = async (
   const headers = new Headers(init.headers);
   const hasAuthorization = headers.has("authorization");
 
-  // 1. Override appType if configured
+  // 1. Переопределяем appType, если задан в настройках
   if (settings.appType) {
     url.searchParams.set("appType", settings.appType.toString());
   }
 
-  // 2. Handle auth settings
+  // 2. Обрабатываем настройки авторизации
   if (hasAuthorization) {
     if (!settings.withAuth) {
       headers.delete("authorization");
@@ -85,7 +85,7 @@ export const searchRequestMiddleware: FetchMiddleware = async (
     }
   }
 
-  // 3. Handle A/B testing
+  // 3. Обрабатываем A/B-тестирование
   if (!settings.withAbTesting) {
     const splitInfoJson = localStorage.getItem(SPLIT_INFO_LOCAL_STORAGE_KEY) || "{}";
     const splitInfo = JSON.parse(splitInfoJson);
@@ -99,7 +99,7 @@ export const searchRequestMiddleware: FetchMiddleware = async (
     }
   }
 
-  // Perform the actual fetch with modified parameters
+  // Выполняем фактический fetch с изменёнными параметрами
   context.setResponse(
     await context.originalFetch(url, { ...init, headers }),
   );

@@ -1,145 +1,145 @@
 /**
- * Business logic – keyword management, statistics processing, and campaign
- * data transformations for the Evirma 2 Wildberries analytics extension.
+ * Бизнес-логика — управление ключевыми словами, обработка статистики и
+ * преобразование данных кампаний для аналитического расширения Evirma 2 Wildberries.
  *
- * This module contains:
- * - Keyword type classification (common / excluded / fixed)
- * - Campaign statistics aggregation from multiple API formats
- * - CTR / CPC / CPM metric calculations
- * - Date interval splitting for paginated API calls
- * - View-options persistence (cross-tab sync via BroadcastChannel)
- * - Campaign keyword stats log tracking
+ * Модуль содержит:
+ * - Классификацию типов ключевых слов (common / excluded / fixed)
+ * - Агрегацию статистики кампаний из нескольких форматов API
+ * - Расчёт метрик CTR / CPC / CPM
+ * - Разбивку временных интервалов для постраничных вызовов API
+ * - Сохранение настроек отображения (синхронизация между вкладками через BroadcastChannel)
+ * - Отслеживание журнала статистики ключевых слов кампании
  *
- * Source: Dqb6DnzI.js (Evirma 2 v2.28.4)
+ * Источник: Dqb6DnzI.js (Evirma 2 v2.28.4)
  */
 
 // ---------------------------------------------------------------------------
-// Types
+// Типы
 // ---------------------------------------------------------------------------
 
-/** The three keyword classifications used across the extension. */
+/** Три классификации ключевых слов, используемые в расширении. */
 export type KeywordType = "common" | "excluded" | "fixed";
 
-/** A keyword entry with its classification and tokenised word list. */
+/** Запись ключевого слова с его классификацией и списком токенизированных слов. */
 export interface KeywordEntry {
   keyword: string;
   type: KeywordType;
-  /** Individual words from splitting the keyword phrase. */
+  /** Отдельные слова, полученные разбивкой ключевой фразы. */
   words: string[];
 }
 
-/** Map of keyword phrase -> entry. */
+/** Словарь: ключевая фраза -> запись. */
 export type KeywordMap = Record<string, KeywordEntry>;
 
-/** Core metrics tracked per keyword / per day. */
+/** Основные метрики, отслеживаемые по ключевому слову / по дню. */
 export interface BaseMetrics {
   views: number;
   clicks: number;
   sum: number;
 }
 
-/** Computed advertising performance metrics. */
+/** Вычисленные рекламные метрики эффективности. */
 export interface ComputedMetrics {
-  /** Click-through rate: (clicks / views) * 100, rounded to 2 dp. */
+  /** Кликабельность: (клики / показы) * 100, округлено до 2 знаков. */
   ctr?: number;
-  /** Cost per click: sum / clicks, rounded to 2 dp. */
+  /** Стоимость клика: сумма / клики, округлено до 2 знаков. */
   cpc?: number;
-  /** Cost per mille (thousand impressions): (sum * 1000) / views, rounded to 2 dp. */
+  /** Стоимость тысячи показов: (сумма * 1000) / показы, округлено до 2 знаков. */
   cpm?: number;
 }
 
-/** A single day's statistics with computed metrics. */
+/** Статистика за один день с вычисленными метриками. */
 export interface DayStats extends BaseMetrics, ComputedMetrics {
   date: Date;
 }
 
-/** Aggregated keyword statistics with per-day breakdown. */
+/** Агрегированная статистика по ключевому слову с разбивкой по дням. */
 export interface KeywordStats extends BaseMetrics, ComputedMetrics {
   keyword: string;
   days: DayStats[];
 }
 
-/** Aggregated catalog statistics with per-day breakdown. */
+/** Агрегированная статистика по каталогу с разбивкой по дням. */
 export interface CatalogStats extends BaseMetrics, ComputedMetrics {
   id: string | number;
   days: DayStats[];
 }
 
-/** Full-stat response after processing the CMP binary dump. */
+/** Ответ full-stat после обработки бинарного дампа CMP. */
 export interface FullStatResult {
   keywords: KeywordStats[];
   catalogs?: CatalogStats[];
 }
 
-/** Keyword stats result from the Advertising API. */
+/** Результат статистики по ключевым словам из Advertising API. */
 export interface AdvertKeywordStatsResult {
   keywords: KeywordStats[];
 }
 
-/** Cluster stats entry (from preset query-list). */
+/** Запись статистики кластера (из списка предустановленных запросов). */
 export interface ClusterStatEntry extends BaseMetrics {
   keyword: string;
   cpm?: number;
 }
 
-/** Result from parsing the preset query-list. */
+/** Результат разбора списка предустановленных запросов. */
 export interface ClusterStatResult {
   keywords: KeywordMap;
   stats: Record<string, ClusterStatEntry>;
 }
 
-/** Campaign type enum matching the WB advertising types. */
+/** Перечисление типов кампаний, соответствующих рекламным типам WB. */
 export enum CampaignType {
   Auto = "auto",
   SearchCatalog = "search",
 }
 
-/** A date range with begin/end timestamps. */
+/** Временной диапазон с временными метками начала и конца. */
 export interface DateRange {
   begin: Date | string;
   end: Date | string;
 }
 
-/** Sub-range produced by splitting a date interval (uses dayjs-like objects). */
+/** Поддиапазон, полученный при разбивке временного интервала (использует dayjs-подобные объекты). */
 export interface DateSubRange {
   begin: unknown;
   end: unknown;
 }
 
-/** Configuration constants for keyword stats columns. */
+/** Константы конфигурации для колонок статистики ключевых слов. */
 export interface AdvertKeywordStatsConfig {
   modelName: string;
   columnParams: {
-    /** Minimum views before a row is considered significant. */
+    /** Минимальное количество показов, при котором строка считается значимой. */
     rowViewsThreshold: number;
-    /** Multiplier below total CTR = "low" band. */
+    /** Множитель ниже суммарного CTR = диапазон "низкий". */
     totalRowCtrLowMultiplier: number;
-    /** Multiplier above total CTR = "high" band. */
+    /** Множитель выше суммарного CTR = диапазон "высокий". */
     totalRowCtrHighMultiplier: number;
   };
 }
 
-/** Keyword entity configuration constants. */
+/** Константы конфигурации сущности ключевого слова. */
 export interface AdvertKeywordConfig {
   modelName: string;
-  /** Maximum keywords allowed in the excluded list by WB. */
+  /** Максимальное количество ключевых слов в списке исключений, разрешённое WB. */
   limitExcluded: number;
-  /** Maximum keywords allowed in the fixed list by WB. */
+  /** Максимальное количество ключевых слов в фиксированном списке, разрешённое WB. */
   limitFixed: number;
 }
 
-/** View-options feature – persisted per-view key-value preferences. */
+/** Функция настроек отображения — сохранённые пары ключ-значение для каждого представления. */
 export interface ViewOptionsState {
   value: Record<string, unknown>;
   ready: Record<string, boolean>;
 }
 
-/** Keyword stats log – last-send tracking per article (nmId). */
+/** Журнал статистики ключевых слов — отслеживание последней отправки по артикулу (nmId). */
 export type LastSendMap = Record<number, Date>;
 
-// ---- API response shapes consumed by parsers -------------------------------
+// ---- Форматы ответов API, используемые парсерами ---------------------------
 
-/** Shape returned by the "old" CMP stat-words endpoint. */
+/** Формат ответа старого CMP-эндпоинта stat-words. */
 export interface CmpStatWordsResponse {
   words?: {
     keywords?: Array<{ keyword: string }>;
@@ -149,16 +149,16 @@ export interface CmpStatWordsResponse {
   };
 }
 
-/** Shape returned by the API v1 stat-words endpoint (same as CMP). */
+/** Формат ответа эндпоинта stat-words API v1 (идентичен CMP). */
 export type ApiV1StatWordsResponse = CmpStatWordsResponse;
 
-/** Shape returned by the API v2 auto/stat-words endpoint. */
+/** Формат ответа эндпоинта auto/stat-words API v2. */
 export interface ApiV2StatWordsResponse {
   clusters?: Array<{ cluster: string }>;
   excluded?: string[];
 }
 
-/** A single day entry from /v0/stats/keywords. */
+/** Запись за один день из /v0/stats/keywords. */
 export interface AdvertStatsDayEntry {
   date: string;
   stats: Array<{
@@ -169,24 +169,24 @@ export interface AdvertStatsDayEntry {
   }>;
 }
 
-/** Shape of rows inside the CMP binary Excel sheet. */
+/** Формат строк внутри бинарного Excel-листа CMP. */
 export interface CmpExcelRow {
-  /** Russian column: Дата */
+  /** Колонка: Дата */
   "Дата": string;
-  /** Russian column: Просмотры */
+  /** Колонка: Просмотры */
   "Просмотры"?: number;
-  /** Russian column: Клики */
+  /** Колонка: Клики */
   "Клики"?: number;
-  /** Russian column: Затраты */
+  /** Колонка: Затраты */
   "Затраты"?: number;
-  /** Keyword sheet: Ключевая фраза */
+  /** Лист ключевых слов: Ключевая фраза */
   "Ключевая фраза"?: string;
-  /** Catalog sheet: Каталог ID */
+  /** Лист каталога: Каталог ID */
   "Каталог ID"?: string | number;
   [key: string]: unknown;
 }
 
-/** Item from the preset query-list endpoint. */
+/** Элемент из эндпоинта списка предустановленных запросов. */
 export interface PresetQueryItem {
   name: string;
   is_excluded: boolean;
@@ -197,10 +197,10 @@ export interface PresetQueryItem {
 }
 
 // ---------------------------------------------------------------------------
-// Constants
+// Константы
 // ---------------------------------------------------------------------------
 
-/** Default keyword stats column config. */
+/** Конфигурация колонок статистики ключевых слов по умолчанию. */
 export const ADVERT_KEYWORD_STATS_CONFIG: AdvertKeywordStatsConfig = {
   modelName: "entity/wb/advert-keywords-stats",
   columnParams: {
@@ -210,22 +210,22 @@ export const ADVERT_KEYWORD_STATS_CONFIG: AdvertKeywordStatsConfig = {
   },
 };
 
-/** Default keyword entity config. */
+/** Конфигурация сущности ключевого слова по умолчанию. */
 export const ADVERT_KEYWORD_CONFIG: AdvertKeywordConfig = {
   modelName: "entity/wb/advert-keyword",
   limitExcluded: 1000,
   limitFixed: 1000,
 };
 
-/** Minimum views for a keyword row to be eligible for CTR data submission. */
+/** Минимальное количество показов для строки ключевого слова, при котором она допускается к отправке данных CTR. */
 export const VIEW_THRESHOLD = 100;
 
 // ---------------------------------------------------------------------------
-// Metric calculations
+// Вычисление метрик
 // ---------------------------------------------------------------------------
 
 /**
- * Round a number to the specified number of decimal places.
+ * Округлить число до заданного количества десятичных знаков.
  */
 export function roundTo(value: number, decimals: number): number {
   const factor = Math.pow(10, decimals);
@@ -233,13 +233,13 @@ export function roundTo(value: number, decimals: number): number {
 }
 
 /**
- * Compute CTR, CPC, and CPM from base metrics.
+ * Вычислить CTR, CPC и CPM из базовых метрик.
  *
- * - CTR = (clicks / views) * 100
- * - CPC = sum / clicks
- * - CPM = (sum * 1000) / views
+ * - CTR = (клики / показы) * 100
+ * - CPC = сумма / клики
+ * - CPM = (сумма * 1000) / показы
  *
- * Returns `undefined` for any metric where the divisor is zero.
+ * Возвращает `undefined` для любой метрики, где делитель равен нулю.
  */
 export function computeMetrics(metrics: BaseMetrics): ComputedMetrics {
   const { sum, clicks, views } = metrics;
@@ -252,24 +252,24 @@ export function computeMetrics(metrics: BaseMetrics): ComputedMetrics {
 }
 
 // ---------------------------------------------------------------------------
-// Keyword parsing – multiple API format adapters
+// Разбор ключевых слов — адаптеры для нескольких форматов API
 // ---------------------------------------------------------------------------
 
 /**
- * Split a keyword phrase into individual words.
+ * Разбить ключевую фразу на отдельные слова.
  *
- * This is used extensively for keyword matching and display.
- * The original code imported this as `w()` from a shared utility.
+ * Активно используется при сопоставлении и отображении ключевых слов.
+ * В оригинальном коде импортировалась как `w()` из общей утилиты.
  */
 export function splitKeywordIntoWords(keyword: string): string[] {
   return keyword.trim().split(/\s+/).filter(Boolean);
 }
 
 /**
- * Parse keywords from the "old" CMP stat-words response format.
+ * Разобрать ключевые слова из "старого" формата ответа CMP stat-words.
  *
- * Produces a map of keyword -> { keyword, words[], type }.
- * Types are determined by which sub-array contains the keyword.
+ * Формирует словарь: ключевое слово -> { keyword, words[], type }.
+ * Тип определяется тем, в каком подмассиве находится ключевое слово.
  */
 export function parseKeywordsFromCmpOld(response: CmpStatWordsResponse): KeywordMap {
   const result: KeywordMap = {};
@@ -298,16 +298,16 @@ export function parseKeywordsFromCmpOld(response: CmpStatWordsResponse): Keyword
     };
   });
 
-  // Remove the empty-string entry that sometimes appears.
+  // Удалить запись с пустой строкой, которая иногда появляется.
   delete result[""];
 
   return result;
 }
 
 /**
- * Parse keywords from the WB Advertising API v1 stat-words response.
+ * Разобрать ключевые слова из ответа WB Advertising API v1 stat-words.
  *
- * Identical structure to the CMP old format.
+ * Структура идентична старому формату CMP.
  */
 export function parseKeywordsFromApiV1(response: ApiV1StatWordsResponse): KeywordMap {
   const result: KeywordMap = {};
@@ -342,9 +342,9 @@ export function parseKeywordsFromApiV1(response: ApiV1StatWordsResponse): Keywor
 }
 
 /**
- * Parse keywords from the WB Advertising API v2 auto/stat-words response.
+ * Разобрать ключевые слова из ответа WB Advertising API v2 auto/stat-words.
  *
- * Uses cluster names as keywords. Only supports "common" and "excluded" types.
+ * Использует имена кластеров как ключевые слова. Поддерживает только типы "common" и "excluded".
  */
 export function parseKeywordsFromApiV2(response: ApiV2StatWordsResponse): KeywordMap {
   const result: KeywordMap = {};
@@ -370,7 +370,7 @@ export function parseKeywordsFromApiV2(response: ApiV2StatWordsResponse): Keywor
   return result;
 }
 
-/** Collected keyword parsers for easy dispatch. */
+/** Собранные парсеры ключевых слов для удобной диспетчеризации. */
 export const keywordParsers = {
   fromCmpOld: parseKeywordsFromCmpOld,
   fromApiV1: parseKeywordsFromApiV1,
@@ -378,18 +378,18 @@ export const keywordParsers = {
 };
 
 // ---------------------------------------------------------------------------
-// Statistics processing – aggregation from different formats
+// Обработка статистики — агрегация из разных форматов
 // ---------------------------------------------------------------------------
 
 /**
- * Aggregate rows from a parsed Excel sheet into keyword or catalog stats.
+ * Агрегировать строки из разобранного Excel-листа в статистику ключевых слов или каталога.
  *
- * This is the shared core used by both keyword and catalog stat parsers.
+ * Это общее ядро, используемое парсерами статистики как ключевых слов, так и каталога.
  *
- * @param sheet - Parsed array of row objects from xlsx `sheet_to_json`.
- * @param extractIdentity - Function that maps a row to its grouping identity.
- * @param groupKey - The property name on the identity used as the map key.
- * @returns Aggregated stats with per-day breakdowns.
+ * @param sheet - Разобранный массив объектов строк из xlsx `sheet_to_json`.
+ * @param extractIdentity - Функция, сопоставляющая строку с её идентификатором группировки.
+ * @param groupKey - Имя свойства идентификатора, используемое как ключ словаря.
+ * @returns Агрегированная статистика с разбивкой по дням.
  */
 export function aggregateSheetRows<T extends Record<string, unknown>>(
   sheet: CmpExcelRow[] | undefined,
@@ -412,7 +412,7 @@ export function aggregateSheetRows<T extends Record<string, unknown>>(
     const identity = extractIdentity(row);
     const key = identity[groupKey] as string | number;
 
-    // --- Accumulate totals ---
+    // --- Накапливаем итоги ---
     let total = totals.get(key);
     if (!total) {
       total = { ...identity, sum: 0, clicks: 0, views: 0, days: [] } as T &
@@ -423,7 +423,7 @@ export function aggregateSheetRows<T extends Record<string, unknown>>(
     total.clicks += dayMetrics.clicks;
     total.sum = roundTo(total.sum + dayMetrics.sum, 2);
 
-    // --- Accumulate daily breakdown ---
+    // --- Накапливаем разбивку по дням ---
     let dayMap = dailyMaps.get(key);
     if (!dayMap) {
       dayMap = new Map();
@@ -441,7 +441,7 @@ export function aggregateSheetRows<T extends Record<string, unknown>>(
     dayEntry.sum = roundTo(dayEntry.sum + dayMetrics.sum, 2);
   });
 
-  // --- Build final arrays with computed metrics ---
+  // --- Формируем итоговые массивы с вычисленными метриками ---
   return Array.from(totals, ([, aggregate]) => {
     const key = aggregate[groupKey] as string | number;
     const dayMap = dailyMaps.get(key);
@@ -462,16 +462,16 @@ export function aggregateSheetRows<T extends Record<string, unknown>>(
 }
 
 /**
- * Parse full-stat binary data (Excel workbook) from the CMP /v3/fullstat
- * endpoint into keyword and catalog statistics.
+ * Разобрать бинарные данные full-stat (Excel-книгу) из эндпоинта CMP /v3/fullstat
+ * в статистику ключевых слов и каталога.
  *
- * Expects two sheets:
- * - "Статистика по ключевым словам" (keywords)
- * - "Статистика по каталогу" (catalogs)
+ * Ожидает два листа:
+ * - "Статистика по ключевым словам" (ключевые слова)
+ * - "Статистика по каталогу" (каталоги)
  *
- * @param data - Raw ArrayBuffer from the API response.
- * @param xlsxRead - The `xlsx.read` function (passed to avoid direct dependency).
- * @param sheetToJson - The `xlsx.utils.sheet_to_json` function.
+ * @param data - Сырой ArrayBuffer из ответа API.
+ * @param xlsxRead - Функция `xlsx.read` (передаётся для избежания прямой зависимости).
+ * @param sheetToJson - Функция `xlsx.utils.sheet_to_json`.
  */
 export function parseFullStatFromCmp(
   data: ArrayBuffer,
@@ -496,11 +496,11 @@ export function parseFullStatFromCmp(
 }
 
 /**
- * Parse keyword statistics from the WB Advertising API /v0/stats/keywords
- * response (JSON with per-day entries).
+ * Разобрать статистику ключевых слов из ответа WB Advertising API /v0/stats/keywords
+ * (JSON с записями по дням).
  *
- * @param entries - Array of day entries from the API.
- * @returns Aggregated keyword stats.
+ * @param entries - Массив дневных записей из API.
+ * @returns Агрегированная статистика по ключевым словам.
  */
 export function parseKeywordStatsFromAdvert(
   entries: AdvertStatsDayEntry[],
@@ -522,7 +522,7 @@ export function parseKeywordStatsFromAdvert(
 
       const keyword = stat[GROUP_KEY];
 
-      // --- Accumulate totals ---
+      // --- Накапливаем итоги ---
       let total = totals.get(keyword);
       if (!total) {
         total = { keyword: stat.keyword, sum: 0, clicks: 0, views: 0 };
@@ -532,7 +532,7 @@ export function parseKeywordStatsFromAdvert(
       total.clicks += dayMetrics.clicks;
       total.sum = roundTo(total.sum + dayMetrics.sum, 2);
 
-      // --- Accumulate daily breakdown ---
+      // --- Накапливаем разбивку по дням ---
       let dayMap = dailyMaps.get(keyword);
       if (!dayMap) {
         dayMap = new Map();
@@ -551,7 +551,7 @@ export function parseKeywordStatsFromAdvert(
     });
   });
 
-  // --- Build final array ---
+  // --- Формируем итоговый массив ---
   const keywords: KeywordStats[] = Array.from(totals, ([, agg]) => {
     const dayMap = dailyMaps.get(agg.keyword);
 
@@ -572,20 +572,20 @@ export function parseKeywordStatsFromAdvert(
   return { keywords };
 }
 
-/** Collected stat parsers. */
+/** Собранные парсеры статистики. */
 export const statParsers = {
   fromCmp: parseFullStatFromCmp,
   fromAdvert: parseKeywordStatsFromAdvert,
 };
 
 // ---------------------------------------------------------------------------
-// Cluster (preset query-list) stats
+// Статистика кластеров (список предустановленных запросов)
 // ---------------------------------------------------------------------------
 
 /**
- * Reconstruct a cluster stat entry with calculated `sum` from views and CPM.
+ * Восстановить запись статистики кластера с вычисленной `sum` из показов и CPM.
  *
- * sum = (views / 1000) * cpm
+ * sum = (показы / 1000) * cpm
  */
 export function buildClusterStatEntry(
   stat: Omit<ClusterStatEntry, "keyword"> & { cpm: number; views: number },
@@ -596,9 +596,9 @@ export function buildClusterStatEntry(
 }
 
 /**
- * Parse the preset query-list items into a keyword map and stats dictionary.
+ * Разобрать элементы списка предустановленных запросов в словарь ключевых слов и словарь статистики.
  *
- * Each item has `name`, `is_excluded`, `views`, `cpm`, etc.
+ * Каждый элемент содержит `name`, `is_excluded`, `views`, `cpm` и т.д.
  */
 export function parseClusterStatsFromCmp(
   items: PresetQueryItem[],
@@ -623,25 +623,25 @@ export const clusterStatParsers = {
 };
 
 // ---------------------------------------------------------------------------
-// Date interval utilities
+// Утилиты для работы с временными интервалами
 // ---------------------------------------------------------------------------
 
 /**
- * Split a date range into sub-ranges of at most `chunkDays` days each.
+ * Разбить временной диапазон на поддиапазоны длиной не более `chunkDays` дней каждый.
  *
- * Used to paginate requests to the WB stats API which has a maximum
- * period constraint (typically 7 days per request).
+ * Используется для постраничных запросов к WB stats API, которое имеет
+ * ограничение на максимальный период (как правило, 7 дней на запрос).
  *
- * @param range - The full date range to split.
- * @param chunkDays - Maximum number of days per sub-range.
- * @param dayjs - The dayjs constructor (passed to avoid direct dependency).
- * @returns Array of sub-ranges, oldest first.
+ * @param range - Полный временной диапазон для разбивки.
+ * @param chunkDays - Максимальное количество дней в поддиапазоне.
+ * @param dayjs - Конструктор dayjs (передаётся для избежания прямой зависимости).
+ * @returns Массив поддиапазонов, начиная с самого раннего.
  */
 /**
- * A minimal dayjs-compatible interface used by {@link splitDateRange}.
+ * Минимальный dayjs-совместимый интерфейс, используемый в {@link splitDateRange}.
  *
- * This avoids a hard dependency on dayjs while preserving the call
- * signatures found in the original code.
+ * Позволяет избежать жёсткой зависимости от dayjs, сохраняя при этом
+ * сигнатуры вызовов из оригинального кода.
  */
 export interface DayjsLike {
   subtract(n: number, unit: string): DayjsLike;
@@ -667,7 +667,7 @@ export function splitDateRange(
     currentEnd = cursor.subtract(1, "day").endOf("day");
   }
 
-  // Ensure the first sub-range starts at the original range begin.
+  // Убедиться, что первый поддиапазон начинается с исходного начала диапазона.
   if (subRanges.length > 0 && subRanges[0].begin !== rangeStart) {
     subRanges[0].begin = rangeStart;
   }
@@ -676,15 +676,15 @@ export function splitDateRange(
 }
 
 // ---------------------------------------------------------------------------
-// Error period parsing
+// Разбор периода из сообщения об ошибке
 // ---------------------------------------------------------------------------
 
 /**
- * Extract the remaining days from a WB API error message that says
- * "за период не более N дней/суток" (for a period of no more than N days).
+ * Извлечь оставшееся количество дней из сообщения об ошибке WB API вида
+ * "за период не более N дней/суток".
  *
- * Returns the adjusted day count (N - 1) or throws the original error
- * if the message doesn't match.
+ * Возвращает скорректированное количество дней (N - 1) или пробрасывает исходную ошибку,
+ * если сообщение не соответствует ожидаемому формату.
  */
 export function extractRemainingDaysFromError(
   error: { data: { message?: string } },
@@ -704,16 +704,16 @@ export function extractRemainingDaysFromError(
 }
 
 // ---------------------------------------------------------------------------
-// Keyword type mutation helpers
+// Вспомогательные функции для изменения типа ключевых слов
 // ---------------------------------------------------------------------------
 
 /**
- * Apply a type change to a set of keywords in the keyword map.
+ * Применить изменение типа к набору ключевых слов в словаре.
  *
- * Keywords in `targetList` get assigned `newType`. Keywords previously
- * matching `newType` but NOT in the list revert to "common".
+ * Ключевые слова из `targetList` получают тип `newType`. Ключевые слова, которые ранее
+ * имели тип `newType`, но отсутствуют в списке, возвращаются к типу "common".
  *
- * @returns A new keyword map with updated types.
+ * @returns Новый словарь ключевых слов с обновлёнными типами.
  */
 export function applyKeywordTypeChange(
   currentKeywords: KeywordMap,
@@ -740,7 +740,7 @@ export function applyKeywordTypeChange(
     {},
   );
 
-  // Add any keywords that were in targetList but not in the existing map.
+  // Добавить ключевые слова, которые были в targetList, но отсутствовали в существующем словаре.
   targetSet.forEach((keyword) => {
     updated[keyword] = {
       keyword,
@@ -753,12 +753,12 @@ export function applyKeywordTypeChange(
 }
 
 /**
- * Apply a type change to a subset of existing keywords only (no additions).
+ * Применить изменение типа только к подмножеству существующих ключевых слов (без добавления новых).
  *
- * Used by the "new" excluded-keyword flow where keywords must already
- * exist in the map.
+ * Используется в "новом" процессе исключения ключевых слов, где слова должны уже
+ * присутствовать в словаре.
  *
- * @returns A new keyword map with updated types.
+ * @returns Новый словарь ключевых слов с обновлёнными типами.
  */
 export function applyKeywordTypeChangeExistingOnly(
   currentKeywords: KeywordMap,
@@ -777,14 +777,14 @@ export function applyKeywordTypeChangeExistingOnly(
 }
 
 // ---------------------------------------------------------------------------
-// Excluded / Fixed limit error
+// Ошибка превышения лимита исключённых / фиксированных ключевых слов
 // ---------------------------------------------------------------------------
 
 /**
- * Custom error thrown when the user tries to exceed WB's keyword limits.
+ * Пользовательская ошибка, выбрасываемая при попытке превысить лимиты WB на ключевые слова.
  *
- * WB restricts the excluded list to 1000 entries and the fixed list
- * to 1000 entries.
+ * WB ограничивает список исключений до 1000 записей, а фиксированный список —
+ * также до 1000 записей.
  */
 export class ExcludedLimitError extends Error {
   constructor(message: string) {
@@ -795,12 +795,12 @@ export class ExcludedLimitError extends Error {
 }
 
 // ---------------------------------------------------------------------------
-// View-options state management helpers
+// Вспомогательные функции управления состоянием настроек отображения
 // ---------------------------------------------------------------------------
 
 /**
- * Merge incoming view-option values into the current state, marking
- * each updated key as "ready".
+ * Объединить входящие значения настроек отображения с текущим состоянием,
+ * помечая каждый обновлённый ключ как "готовый".
  */
 export function mergeViewOptions(
   current: ViewOptionsState,
@@ -821,12 +821,12 @@ export function mergeViewOptions(
 }
 
 // ---------------------------------------------------------------------------
-// Last-send date deserialization
+// Десериализация даты последней отправки
 // ---------------------------------------------------------------------------
 
 /**
- * Deserialize a stored last-send map (string dates) into Date objects
- * keyed by article nmId.
+ * Десериализовать сохранённый словарь последней отправки (строковые даты) в объекты Date
+ * с ключами по артикулу nmId.
  */
 export function deserializeLastSendMap(
   raw: Record<string, string> | null | undefined,
@@ -841,20 +841,20 @@ export function deserializeLastSendMap(
 }
 
 // ---------------------------------------------------------------------------
-// Keyword stats log – CTR data collection
+// Журнал статистики ключевых слов — сбор данных CTR
 // ---------------------------------------------------------------------------
 
 /**
- * Determine which keyword/day combinations should be sent to the
- * evirma backend based on view thresholds and last-send dates.
+ * Определить, какие комбинации ключевое слово/день следует отправить в бэкенд evirma
+ * на основании порогов показов и дат последней отправки.
  *
- * This is the core logic of the "save keyword stats" saga:
- * - Only keywords with `views >= VIEW_THRESHOLD` are included.
- * - Only days with `views >= VIEW_THRESHOLD` within the
- *   [lastSendDate, now] window are included.
- * - A summary row for the keyword as a whole is always added.
+ * Это основная логика саги "сохранить статистику ключевых слов":
+ * - Включаются только ключевые слова с `views >= VIEW_THRESHOLD`.
+ * - Включаются только дни с `views >= VIEW_THRESHOLD` в пределах
+ *   окна [lastSendDate, now].
+ * - Итоговая строка по ключевому слову в целом добавляется всегда.
  *
- * @returns An array of CTR data items ready to send.
+ * @returns Массив элементов данных CTR, готовых к отправке.
  */
 export function collectKeywordCtrData(
   stats: { keywords: KeywordStats[] },
@@ -889,7 +889,7 @@ export function collectKeywordCtrData(
   stats.keywords.forEach((keywordStat) => {
     if (keywordStat.views < VIEW_THRESHOLD) return;
 
-    // Per-day entries within the collection window.
+    // Записи по дням в пределах окна сбора.
     keywordStat.days.forEach((dayStat) => {
       if (
         dayStat.views >= VIEW_THRESHOLD &&
@@ -908,7 +908,7 @@ export function collectKeywordCtrData(
       }
     });
 
-    // Summary row for the keyword.
+    // Итоговая строка по ключевому слову.
     result.push({
       keyword: keywordStat.keyword,
       date: now,
@@ -925,13 +925,13 @@ export function collectKeywordCtrData(
 }
 
 // ---------------------------------------------------------------------------
-// AG Grid helper
+// Вспомогательная функция для AG Grid
 // ---------------------------------------------------------------------------
 
 /**
- * Check whether a row is the last child of its parent in an AG Grid tree.
+ * Проверить, является ли строка последним дочерним элементом своего родителя в дереве AG Grid.
  *
- * Used for styling the bottom border of grouped rows.
+ * Используется для стилизации нижней границы сгруппированных строк.
  */
 export function isLastChildInGroup(rowNode: {
   parent?: {
@@ -943,23 +943,23 @@ export function isLastChildInGroup(rowNode: {
 }
 
 // ---------------------------------------------------------------------------
-// Chrome extension message listener
+// Слушатель сообщений Chrome-расширения
 // ---------------------------------------------------------------------------
 
-/** Known message sources in the extension messaging protocol. */
+/** Известные источники сообщений в протоколе обмена сообщениями расширения. */
 export enum MessageSource {
   PopUp = "popup",
   Background = "background",
 }
 
-/** Known popup actions. */
+/** Известные действия всплывающего окна. */
 export enum PopUpAction {
   UserAuthModal = "userAuthModal",
   UserInfo = "userInfo",
   UserSignOut = "userSignOut",
 }
 
-/** Incoming Chrome runtime message shape. */
+/** Формат входящего сообщения Chrome runtime. */
 export interface ChromeRuntimeMessage {
   source: MessageSource;
   action: PopUpAction;

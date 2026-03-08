@@ -1,24 +1,23 @@
 /**
- * Fetch interceptor for Wildberries pages.
+ * Перехватчик fetch для страниц Wildberries.
  *
- * Monkey-patches `window.fetch` to run a middleware pipeline around every
- * network request.  Built-in middleware:
- *   1. **Pre-request** – emits an `InterceptedRequest` event with request
- *      metadata so content-scripts can observe outgoing calls.
- *   2. **Default fetch** – actually performs the fetch using the original
- *      `window.fetch` (only if no earlier middleware already supplied a
- *      response).
- *   3. **Post-response** – emits an `InterceptedRequestResponse` event with
- *      the full response data (headers, status, parsed body, etc.).
+ * Monkey-патчит `window.fetch`, чтобы пропускать каждый сетевой запрос
+ * через конвейер middleware. Встроенные middleware:
+ *   1. **Pre-request** — генерирует событие `InterceptedRequest` с метаданными
+ *      запроса, чтобы content-скрипты могли наблюдать исходящие вызовы.
+ *   2. **Default fetch** — выполняет реальный fetch с помощью оригинального
+ *      `window.fetch` (только если предыдущий middleware ещё не установил ответ).
+ *   3. **Post-response** — генерирует событие `InterceptedRequestResponse` с
+ *      полными данными ответа (заголовки, статус, распарсенное тело и т.д.).
  *
- * Additional middleware can be injected via the `addHandlers` method returned
- * by `installFetchInterceptor()`.
+ * Дополнительные middleware можно добавить через метод `addHandlers`,
+ * возвращаемый функцией `installFetchInterceptor()`.
  */
 
 import { bridgeEmitter } from "./event-emitter";
 
 // ---------------------------------------------------------------------------
-// Types
+// Типы
 // ---------------------------------------------------------------------------
 
 export interface NormalizedFetchArgs {
@@ -27,17 +26,17 @@ export interface NormalizedFetchArgs {
 }
 
 export interface FetchMiddlewareContext {
-  /** Call the real (un-patched) `fetch`. */
+  /** Вызов реального (непатченного) `fetch`. */
   originalFetch: (input: URL | string, init?: RequestInit) => Promise<Response>;
-  /** The response produced so far (may be `undefined` until set). */
+  /** Ответ, сформированный на данный момент (может быть `undefined` до установки). */
   response: Response | undefined;
-  /** Set the response that will be returned to the caller. */
+  /** Устанавливает ответ, который будет возвращён вызывающему коду. */
   setResponse: (response: Response) => void;
 }
 
 /**
- * A middleware function that participates in the fetch pipeline.
- * Return `false` to short-circuit and skip remaining middleware.
+ * Функция middleware, участвующая в конвейере fetch.
+ * Верните `false`, чтобы прервать выполнение и пропустить оставшиеся middleware.
  */
 export type FetchMiddleware = (
   args: NormalizedFetchArgs,
@@ -45,7 +44,7 @@ export type FetchMiddleware = (
 ) => Promise<void | false>;
 
 // ---------------------------------------------------------------------------
-// Intercepted-request event types
+// Типы событий перехваченных запросов
 // ---------------------------------------------------------------------------
 
 export enum FetchInterceptEvents {
@@ -80,7 +79,7 @@ export interface InterceptedRequestResponseDetail extends InterceptedRequestDeta
 }
 
 // ---------------------------------------------------------------------------
-// Response body reader (inlined from YTdlbIqx.js)
+// Считыватель тела ответа (встроен из YTdlbIqx.js)
 // ---------------------------------------------------------------------------
 
 type ResponseBodyFormat =
@@ -145,19 +144,19 @@ async function readResponseBody(
 }
 
 // ---------------------------------------------------------------------------
-// WeakMap linking RequestInit -> intercepted request metadata
+// WeakMap, связывающий RequestInit с метаданными перехваченного запроса
 // ---------------------------------------------------------------------------
 
 const requestMetadataMap = new WeakMap<RequestInit, InterceptedRequestDetail>();
 
 // ---------------------------------------------------------------------------
-// Built-in middleware
+// Встроенные middleware
 // ---------------------------------------------------------------------------
 
 /**
- * **Default fetch middleware** – performs the actual network request using the
- * original `window.fetch`, but only if no previous middleware has already set
- * a response on the context.
+ * **Middleware fetch по умолчанию** — выполняет реальный сетевой запрос
+ * с помощью оригинального `window.fetch`, но только если предыдущий middleware
+ * ещё не установил ответ в контексте.
  */
 const defaultFetchMiddleware: FetchMiddleware = async (
   { url, init },
@@ -169,9 +168,9 @@ const defaultFetchMiddleware: FetchMiddleware = async (
 };
 
 /**
- * **Pre-request middleware** – fires *before* the real fetch.  Emits an
- * `InterceptedRequest` event so that listeners (content-scripts, devtools,
- * etc.) can observe every outgoing request.
+ * **Pre-request middleware** — срабатывает *до* реального fetch. Генерирует
+ * событие `InterceptedRequest`, чтобы слушатели (content-скрипты, devtools и т.д.)
+ * могли наблюдать каждый исходящий запрос.
  */
 const emitRequestMiddleware: FetchMiddleware = async ({ url, init }) => {
   let body: unknown = init.body;
@@ -179,7 +178,7 @@ const emitRequestMiddleware: FetchMiddleware = async ({ url, init }) => {
   try {
     body = typeof init.body === "string" ? JSON.parse(init.body) : init.body;
   } catch {
-    // body stays as-is if it cannot be parsed
+    // тело остаётся как есть, если не удаётся его распарсить
   }
 
   const detail: InterceptedRequestDetail = {
@@ -199,10 +198,9 @@ const emitRequestMiddleware: FetchMiddleware = async ({ url, init }) => {
 };
 
 /**
- * **Post-response middleware** – fires *after* the real fetch.  Reads the
- * response body, builds a serialisable snapshot of the response, and emits an
- * `InterceptedRequestResponse` event paired with the original request
- * metadata.
+ * **Post-response middleware** — срабатывает *после* реального fetch. Читает
+ * тело ответа, формирует сериализуемый снимок ответа и генерирует событие
+ * `InterceptedRequestResponse`, связанное с метаданными исходного запроса.
  */
 const emitResponseMiddleware: FetchMiddleware = async ({ init }, context) => {
   const response = context.response;
@@ -236,17 +234,17 @@ const emitResponseMiddleware: FetchMiddleware = async ({ init }, context) => {
 };
 
 // ---------------------------------------------------------------------------
-// Original fetch reference
+// Ссылка на оригинальный fetch
 // ---------------------------------------------------------------------------
 
 const originalFetch = window.fetch.bind(window);
 
 // ---------------------------------------------------------------------------
-// Middleware arrays
+// Массивы middleware
 //
-// Pre-handlers run before the default fetch; post-handlers run after.
-// The pipeline order is:  [...preHandlers, ...postHandlers]
-// where postHandlers includes the default fetch + response emission.
+// Pre-обработчики выполняются до fetch по умолчанию; post-обработчики — после.
+// Порядок конвейера: [...preHandlers, ...postHandlers],
+// где postHandlers включает fetch по умолчанию + генерацию события ответа.
 // ---------------------------------------------------------------------------
 
 const postHandlers: FetchMiddleware[] = [
@@ -257,29 +255,28 @@ const postHandlers: FetchMiddleware[] = [
 const preHandlers: FetchMiddleware[] = [emitRequestMiddleware];
 
 // ---------------------------------------------------------------------------
-// Public API
+// Публичный API
 // ---------------------------------------------------------------------------
 
 export interface FetchInterceptorHandle {
   /**
-   * Insert additional middleware into the pipeline.  They are placed after
-   * the built-in pre-handlers but before the default fetch + post-handlers.
+   * Добавляет дополнительные middleware в конвейер. Они вставляются после
+   * встроенных pre-обработчиков, но до fetch по умолчанию и post-обработчиков.
    */
   addHandlers: (handlers: FetchMiddleware[]) => void;
 }
 
 /**
- * Installs the fetch interceptor by replacing `window.fetch` with a version
- * that runs every request through a middleware pipeline.
+ * Устанавливает перехватчик fetch, заменяя `window.fetch` версией,
+ * пропускающей каждый запрос через конвейер middleware.
  *
- * @returns A handle with an `addHandlers` method for injecting extra
- *          middleware.
+ * @returns Объект с методом `addHandlers` для добавления дополнительных middleware.
  */
 export function installFetchInterceptor(): FetchInterceptorHandle {
   let pipeline: FetchMiddleware[] = [...preHandlers, ...postHandlers];
 
   /**
-   * Runs a normalised request through the full middleware pipeline.
+   * Пропускает нормализованный запрос через полный конвейер middleware.
    */
   const executePipeline = async (
     args: NormalizedFetchArgs,
@@ -304,7 +301,7 @@ export function installFetchInterceptor(): FetchInterceptorHandle {
     return context.response;
   };
 
-  // Replace window.fetch -------------------------------------------------
+  // Замена window.fetch -------------------------------------------------
 
   window.fetch = async function patchedFetch(
     input: RequestInfo | URL,

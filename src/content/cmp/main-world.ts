@@ -1,17 +1,17 @@
 /**
- * CMP Main-World Script (cmp.wildberries.ru)
+ * Скрипт MAIN world для CMP (cmp.wildberries.ru)
  *
- * Injected into the page's JavaScript context (MAIN world) so it can
- * monkey-patch browser APIs that the extension needs to observe.
+ * Внедряется в JavaScript-контекст страницы (MAIN world), чтобы иметь
+ * возможность монки-патчить браузерные API, за которыми расширению нужно наблюдать.
  *
- * Currently it installs the localStorage.setItem interceptor, which emits
- * bridge events whenever the host page writes to localStorage. This lets
- * the isolated-world content script react to token/auth changes made by
- * the Wildberries CMP application.
+ * В настоящее время устанавливает перехватчик localStorage.setItem, который генерирует
+ * bridge-события при каждой записи страницы в localStorage. Это позволяет
+ * контент-скрипту изолированного мира реагировать на изменения токена/авторизации,
+ * производимые приложением Wildberries CMP.
  *
- * Original files:
- *   Entry:  assets/CRvT0sT6.js
- *   Module: js/B23hOL-2.js  ->  js/DU3GqCtv.js
+ * Оригинальные файлы:
+ *   Точка входа: assets/CRvT0sT6.js
+ *   Модуль:      js/B23hOL-2.js  ->  js/DU3GqCtv.js
  */
 
 import { installLocalStorageInterceptor } from "@/shared/bridge/event-emitter";

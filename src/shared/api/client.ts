@@ -1,16 +1,16 @@
 /**
- * HTTP/Fetch client for Evirma API calls.
+ * HTTP/Fetch-клиент для обращений к API Evirma.
  *
- * Wraps the native `fetch` API with typed request/response handling,
- * abort-signal composition, parameterized URL paths, and structured
- * error classes for every failure mode the extension cares about.
+ * Оборачивает нативный `fetch` API с типизированной обработкой запросов/ответов,
+ * композицией abort-сигналов, параметризованными URL-путями и структурированными
+ * классами ошибок для каждого сценария сбоя, с которым работает расширение.
  */
 
 // ---------------------------------------------------------------------------
-// Types
+// Типы
 // ---------------------------------------------------------------------------
 
-/** The supported response body formats. */
+/** Поддерживаемые форматы тела ответа. */
 export type ResponseType =
   | "arrayBuffer"
   | "blob"
@@ -19,27 +19,27 @@ export type ResponseType =
   | "stream"
   | "text";
 
-/** Sentinel value used when the API returns chunked/streaming data. */
+/** Сигнальное значение, используемое когда API возвращает чанкованные/потоковые данные. */
 export const RESPONSE_TYPE_CHUNKED = "chunked" as const;
 
 /**
- * A URL template whose `:param` segments can be filled at call time.
+ * Шаблон URL, чьи сегменты `:param` могут быть заполнены в момент вызова.
  *
  * @example
  * const url = createParameterizedPath("/api/v1/products/:id", { id: "42" });
- * // resolves to "/api/v1/products/42"
+ * // разрешается в "/api/v1/products/42"
  */
 export interface ParameterizedPath {
   path: string;
   params: Record<string, string | number | undefined>;
 }
 
-/** Type-guard: is the value a {@link ParameterizedPath}? */
+/** Защита типа: является ли значение {@link ParameterizedPath}? */
 export function isParameterizedPath(value: unknown): value is ParameterizedPath {
   return typeof value === "object" && value !== null && "path" in value;
 }
 
-/** Build a {@link ParameterizedPath} literal. */
+/** Создать литерал {@link ParameterizedPath}. */
 export function createParameterizedPath(
   path: string,
   params: Record<string, string | number | undefined>,
@@ -48,9 +48,9 @@ export function createParameterizedPath(
 }
 
 /**
- * Resolve a {@link ParameterizedPath} by replacing every `:key` segment with
- * the corresponding value from `params`.  Keys are applied longest-first so
- * that `:productId` is replaced before `:product`.
+ * Разрешить {@link ParameterizedPath}, заменив каждый сегмент `:key`
+ * соответствующим значением из `params`. Ключи применяются начиная с самого длинного,
+ * чтобы `:productId` был заменён раньше чем `:product`.
  */
 export function resolveParameterizedPath(url: ParameterizedPath): string {
   return Object.keys(url.params)
@@ -64,13 +64,12 @@ export function resolveParameterizedPath(url: ParameterizedPath): string {
 }
 
 // ---------------------------------------------------------------------------
-// Abort-signal helpers
+// Вспомогательные функции для Abort-сигналов
 // ---------------------------------------------------------------------------
 
 /**
- * Merge one or more `AbortSignal | undefined` values into a single signal.
- * Uses `AbortSignal.any` when available, otherwise returns the first truthy
- * signal.
+ * Объединить один или несколько значений `AbortSignal | undefined` в единый сигнал.
+ * Использует `AbortSignal.any` при наличии, иначе возвращает первый истинный сигнал.
  */
 export function mergeAbortSignals(
   signals: Array<AbortSignal | undefined>,
@@ -84,10 +83,10 @@ export function mergeAbortSignals(
 }
 
 // ---------------------------------------------------------------------------
-// Error classes
+// Классы ошибок
 // ---------------------------------------------------------------------------
 
-/** Base error for every request failure. */
+/** Базовая ошибка для любого сбоя запроса. */
 export class RequestError extends Error {
   override name = "RequestError";
 
@@ -100,7 +99,7 @@ export class RequestError extends Error {
   }
 }
 
-/** The request was explicitly aborted via an `AbortSignal`. */
+/** Запрос был явно прерван через `AbortSignal`. */
 export class RequestAbortError extends RequestError {
   override name = "RequestAbortError";
 
@@ -111,7 +110,7 @@ export class RequestAbortError extends RequestError {
   }
 }
 
-/** A generic network-level failure (DNS, TCP, etc.). */
+/** Общий сбой на уровне сети (DNS, TCP и т.п.). */
 export class RequestNetworkError extends RequestError {
   override name = "RequestNetworkError";
 
@@ -122,7 +121,7 @@ export class RequestNetworkError extends RequestError {
   }
 }
 
-/** The browser has no network connection at all. */
+/** Браузер полностью лишён сетевого соединения. */
 export class RequestOfflineError extends RequestError {
   override name = "RequestOfflineError";
 
@@ -133,7 +132,7 @@ export class RequestOfflineError extends RequestError {
   }
 }
 
-/** CORS / Content-Security-Policy violation (opaque response). */
+/** Нарушение политики CORS / Content-Security-Policy (непрозрачный ответ). */
 export class RequestSecurityError extends RequestError {
   override name = "RequestSecurityError";
 
@@ -144,7 +143,7 @@ export class RequestSecurityError extends RequestError {
   }
 }
 
-/** CORS / CSP violation that resulted in an opaque redirect. */
+/** Нарушение CORS / CSP, приведшее к непрозрачному перенаправлению. */
 export class RequestSecurityRedirectError extends RequestError {
   override name = "RequestSecurityRedirectError";
 
@@ -155,7 +154,7 @@ export class RequestSecurityRedirectError extends RequestError {
   }
 }
 
-/** The request exceeded its configured timeout. */
+/** Запрос превысил настроенный таймаут. */
 export class RequestTimeoutError extends RequestError {
   override name = "RequestTimeoutError";
 
@@ -167,11 +166,11 @@ export class RequestTimeoutError extends RequestError {
 }
 
 // ---------------------------------------------------------------------------
-// Response body parser  (inlined from YTdlbIqx.js)
+// Парсер тела ответа  (встроен из YTdlbIqx.js)
 // ---------------------------------------------------------------------------
 
 /**
- * Read the body of a `Response` in the explicitly requested format.
+ * Прочитать тело `Response` в явно запрошенном формате.
  */
 async function readResponseAs(
   response: Response,
@@ -194,7 +193,7 @@ async function readResponseAs(
 }
 
 /**
- * Auto-detect the appropriate body parser from the `Content-Type` header.
+ * Автоматически определить подходящий парсер тела по заголовку `Content-Type`.
  */
 async function readResponseAuto(response: Response): Promise<unknown> {
   const contentType = response.headers.get("content-type");
@@ -211,11 +210,11 @@ async function readResponseAuto(response: Response): Promise<unknown> {
 }
 
 /**
- * Parse the body of a `Response`.
+ * Разобрать тело `Response`.
  *
- * When an explicit `responseType` is given it is used first; if parsing fails
- * the function falls back to content-type auto-detection.  Without an
- * explicit type, auto-detection is used directly.
+ * Если задан явный `responseType`, он используется в первую очередь; при сбое
+ * парсинга функция откатывается к автоопределению по content-type. Без явного
+ * типа автоопределение используется напрямую.
  */
 async function parseResponseBody(
   response: Response,
@@ -232,40 +231,40 @@ async function parseResponseBody(
 }
 
 // ---------------------------------------------------------------------------
-// Request configuration
+// Конфигурация запроса
 // ---------------------------------------------------------------------------
 
 export interface RequestConfig {
-  /** Full URL string **or** a parameterized path object. */
+  /** Полная строка URL **или** объект параметризованного пути. */
   url: string | ParameterizedPath;
-  /** Base path prepended to the URL (e.g. `"https://evirma.ru/api"`). */
+  /** Базовый путь, предшествующий URL (например `"https://evirma.ru/api"`). */
   basePath: string;
-  /** HTTP method. */
+  /** HTTP-метод. */
   method: string;
-  /** Query-string parameters (object) or a raw query string. */
+  /** Параметры строки запроса (объект) или необработанная строка запроса. */
   params?: Record<string, string> | string;
-  /** Request headers. */
+  /** Заголовки запроса. */
   headers?: Record<string, string>;
-  /** Request body: JSON-serialisable value, `FormData`, or `ReadableStream`. */
+  /** Тело запроса: значение, сериализуемое в JSON, `FormData` или `ReadableStream`. */
   data?: unknown;
-  /** How to parse the response body. */
+  /** Способ разбора тела ответа. */
   responseType?: ResponseType;
-  /** External abort signal. */
+  /** Внешний abort-сигнал. */
   signal?: AbortSignal;
-  /** Per-request timeout in milliseconds. */
+  /** Таймаут для отдельного запроса в миллисекундах. */
   timeout?: number;
-  /** The `Referer` header value. */
+  /** Значение заголовка `Referer`. */
   referrer?: string;
-  /** The `Request.cache` mode. */
+  /** Режим `Request.cache`. */
   requestCache?: RequestCache;
-  /** The `Request.credentials` mode. */
+  /** Режим `Request.credentials`. */
   credentials?: RequestCredentials;
-  /** The `Request.mode` (defaults to `"cors"`). */
+  /** Режим `Request.mode` (по умолчанию `"cors"`). */
   mode?: RequestMode;
 }
 
 // ---------------------------------------------------------------------------
-// Response shape
+// Структура ответа
 // ---------------------------------------------------------------------------
 
 export interface ApiResponse<T = unknown> {
@@ -281,22 +280,22 @@ export interface ApiResponse<T = unknown> {
 }
 
 // ---------------------------------------------------------------------------
-// Core fetch wrapper
+// Основная обёртка над fetch
 // ---------------------------------------------------------------------------
 
 /**
- * Execute an HTTP request described by {@link RequestConfig} and return a
- * typed {@link ApiResponse}.
+ * Выполнить HTTP-запрос, описанный {@link RequestConfig}, и вернуть
+ * типизированный {@link ApiResponse}.
  *
- * @param config   - The request configuration.
- * @param overrideResponseType - Force a specific body parser regardless of
- *   what `config.responseType` says (used internally for error responses).
+ * @param config   - Конфигурация запроса.
+ * @param overrideResponseType - Принудительно задать конкретный парсер тела вне зависимости от
+ *   того, что указано в `config.responseType` (используется внутри для ответов с ошибками).
  */
 export async function request<T = unknown>(
   config: RequestConfig,
   overrideResponseType?: ResponseType,
 ): Promise<ApiResponse<T>> {
-  // --- Build URL -----------------------------------------------------------
+  // --- Формирование URL ---------------------------------------------------
   const resolvedPath = isParameterizedPath(config.url)
     ? resolveParameterizedPath(config.url)
     : config.url;
@@ -309,7 +308,7 @@ export async function request<T = unknown>(
     }
   }
 
-  // --- Build signal --------------------------------------------------------
+  // --- Формирование сигнала -----------------------------------------------
   const signal = mergeAbortSignals([
     config.signal,
     config.timeout && config.timeout > 0
@@ -317,7 +316,7 @@ export async function request<T = unknown>(
       : undefined,
   ]);
 
-  // --- Build fetch init ----------------------------------------------------
+  // --- Формирование параметров fetch --------------------------------------
   const init: RequestInit = {
     method: config.method,
     referrer: config.referrer,
@@ -328,7 +327,7 @@ export async function request<T = unknown>(
   };
 
   try {
-    // Body
+    // Тело запроса
     let body: BodyInit | undefined;
     const headers = new Headers(config.headers);
 
@@ -347,11 +346,11 @@ export async function request<T = unknown>(
     init.headers = headers;
     init.body = body;
 
-    // Execute
+    // Выполнение запроса
     const response = await fetch(url, init);
 
-    // Decide which parser to use: on non-OK responses ignore the caller's
-    // preferred type so we always get the error body as text/json.
+    // Выбор парсера: для не-OK ответов игнорируем предпочтение вызывающей стороны,
+    // чтобы всегда получать тело ошибки как text/json.
     const effectiveType = response.ok ? config.responseType : undefined;
     const data = await parseResponseBody(
       response,
@@ -372,22 +371,22 @@ export async function request<T = unknown>(
       timestamp: new Date(),
     };
   } catch (error: unknown) {
-    // Offline
+    // Нет сети
     if (!navigator.onLine) {
       throw new RequestOfflineError();
     }
 
-    // Abort
+    // Прерывание запроса
     if (error instanceof Error && error.name === "AbortError") {
       throw new RequestAbortError();
     }
 
-    // Timeout
+    // Таймаут
     if (error instanceof Error && error.name === "TimeoutError") {
       throw new RequestTimeoutError();
     }
 
-    // CORS diagnostics: retry without cors to distinguish security errors
+    // Диагностика CORS: повторный запрос без cors для различения ошибок безопасности
     if (
       error instanceof Error &&
       error.message === "Failed to fetch" &&
@@ -412,10 +411,10 @@ export async function request<T = unknown>(
 }
 
 // ---------------------------------------------------------------------------
-// Blob / Data-URL utilities
+// Утилиты для Blob / Data-URL
 // ---------------------------------------------------------------------------
 
-/** Convert a `Blob` to a base-64 data URL. */
+/** Конвертировать `Blob` в data URL в кодировке base-64. */
 export const blobToDataUrl = (blob: Blob): Promise<string> =>
   new Promise((resolve) => {
     const reader = new FileReader();
@@ -425,6 +424,6 @@ export const blobToDataUrl = (blob: Blob): Promise<string> =>
     };
   });
 
-/** Fetch a URL and return its content as a `Blob`. */
+/** Загрузить URL и вернуть его содержимое как `Blob`. */
 export const fetchBlob = async (url: string): Promise<Blob> =>
   (await fetch(url)).blob();

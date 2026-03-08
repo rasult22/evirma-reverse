@@ -1,101 +1,100 @@
 /**
- * Cookie management utilities for reading/writing browser cookies.
+ * Утилиты управления cookie для чтения и записи браузерных cookie.
  *
- * Used primarily for interacting with Wildberries auth tokens, session data,
- * and other cookie-based state stored on wildberries.ru.
+ * Используется преимущественно для работы с токенами авторизации Wildberries,
+ * данными сессии и другим состоянием на основе cookie, хранящимся на wildberries.ru.
  *
- * This is a clean TypeScript re-implementation of the js-cookie library
- * (https://github.com/js-cookie/js-cookie) that was bundled with the
- * extension in minified form.
+ * Представляет собой чистую TypeScript-реализацию библиотеки js-cookie
+ * (https://github.com/js-cookie/js-cookie), которая была включена в расширение
+ * в минифицированном виде.
  */
 
 // ---------------------------------------------------------------------------
-// Types
+// Типы
 // ---------------------------------------------------------------------------
 
-/** Standard cookie attribute options. */
+/** Стандартные параметры атрибутов cookie. */
 export interface CookieAttributes {
   /**
-   * The path the cookie is visible to.
-   * Defaults to `"/"`.
+   * Путь, в рамках которого cookie доступен.
+   * По умолчанию `"/"`.
    */
   path?: string;
 
   /**
-   * The domain the cookie belongs to.
-   * If omitted the browser defaults to the host of the current document.
+   * Домен, которому принадлежит cookie.
+   * Если не указан, браузер использует хост текущего документа.
    */
   domain?: string;
 
   /**
-   * Expiration date or number of days from now.
-   * - A `Date` object is used directly.
-   * - A `number` is interpreted as days from now.
-   * - If omitted the cookie becomes a session cookie.
+   * Дата истечения срока или количество дней от текущего момента.
+   * - Объект `Date` используется напрямую.
+   * - Число `number` интерпретируется как количество дней от текущего момента.
+   * - Если не указано, cookie становится сессионным.
    */
   expires?: number | Date | string;
 
   /**
-   * Restrict cookie to HTTPS connections.
+   * Ограничивает cookie только HTTPS-соединениями.
    */
   secure?: boolean;
 
   /**
-   * SameSite attribute (`"Strict"`, `"Lax"`, or `"None"`).
+   * Атрибут SameSite (`"Strict"`, `"Lax"` или `"None"`).
    */
   sameSite?: "Strict" | "Lax" | "None" | string;
 
-  /** Allow arbitrary vendor-specific attributes. */
+  /** Допускает произвольные вендор-специфичные атрибуты. */
   [key: string]: unknown;
 }
 
 /**
- * Converter pair used to encode cookie values when writing and decode them
- * when reading.
+ * Пара конвертеров для кодирования значений cookie при записи и декодирования при чтении.
  */
 export interface CookieConverter {
   read: (value: string, name: string) => string;
   write: (value: string, name: string) => string;
 }
 
-/** The public cookie API returned by `createCookieJar`. */
+/** Публичный API для работы с cookie, возвращаемый функцией `createCookieJar`. */
 export interface CookieJar {
-  /** Write a cookie. */
+  /** Записать cookie. */
   set: (
     name: string,
     value: string,
     attributes?: CookieAttributes,
   ) => string | undefined;
 
-  /** Read a single cookie by name, or all cookies when called without args. */
+  /** Прочитать один cookie по имени или все cookie при вызове без аргументов. */
   get: {
     (name: string): string | undefined;
     (): Record<string, string>;
   };
 
-  /** Remove a cookie (sets expiry in the past). */
+  /** Удалить cookie (устанавливает срок истечения в прошлом). */
   remove: (name: string, attributes?: CookieAttributes) => void;
 
-  /** Return a new CookieJar with merged default attributes. */
+  /** Вернуть новый CookieJar с объединёнными атрибутами по умолчанию. */
   withAttributes: (attributes: CookieAttributes) => CookieJar;
 
-  /** Return a new CookieJar with a merged converter. */
+  /** Вернуть новый CookieJar с объединённым конвертером. */
   withConverter: (converter: Partial<CookieConverter>) => CookieJar;
 
-  /** The frozen default attributes for this jar. */
+  /** Замороженные атрибуты по умолчанию для данного jar. */
   readonly attributes: Readonly<CookieAttributes>;
 
-  /** The frozen converter for this jar. */
+  /** Замороженный конвертер для данного jar. */
   readonly converter: Readonly<CookieConverter>;
 }
 
 // ---------------------------------------------------------------------------
-// Helpers
+// Вспомогательные функции
 // ---------------------------------------------------------------------------
 
 /**
- * Shallow-merge properties from one or more source objects into the target.
- * Mutates and returns `target`.
+ * Поверхностно объединяет свойства одного или нескольких источников в целевой объект.
+ * Мутирует и возвращает `target`.
  */
 function assign<T extends Record<string, unknown>>(
   target: T,
@@ -110,18 +109,18 @@ function assign<T extends Record<string, unknown>>(
 }
 
 // ---------------------------------------------------------------------------
-// Default converter
+// Конвертер по умолчанию
 // ---------------------------------------------------------------------------
 
 /**
- * The default converter handles standard percent-encoding that browsers use
- * for cookie values.
+ * Конвертер по умолчанию обрабатывает стандартное процентное кодирование,
+ * которое браузеры используют для значений cookie.
  */
 const defaultConverter: CookieConverter = {
   /**
-   * Decode a raw cookie value string.
-   * Strips surrounding double-quotes (if present) and percent-decodes the
-   * value.
+   * Декодирует строку с необработанным значением cookie.
+   * Удаляет обрамляющие двойные кавычки (если есть) и выполняет
+   * процентное декодирование значения.
    */
   read(encodedValue: string): string {
     if (encodedValue[0] === '"') {
@@ -134,9 +133,10 @@ const defaultConverter: CookieConverter = {
   },
 
   /**
-   * Encode a value for writing into `document.cookie`.
-   * Percent-encodes the string but restores a specific set of characters
-   * that are safe in cookie values so they stay human-readable.
+   * Кодирует значение для записи в `document.cookie`.
+   * Выполняет процентное кодирование строки, но восстанавливает определённый
+   * набор символов, безопасных в значениях cookie, чтобы они оставались
+   * читаемыми для человека.
    */
   write(value: string): string {
     return encodeURIComponent(value).replace(
@@ -147,33 +147,32 @@ const defaultConverter: CookieConverter = {
 };
 
 // ---------------------------------------------------------------------------
-// Cookie jar factory
+// Фабрика cookie jar
 // ---------------------------------------------------------------------------
 
-/** Milliseconds in one day. */
+/** Количество миллисекунд в одних сутках. */
 const MS_PER_DAY = 864e5;
 
 /**
- * Create a CookieJar — an object with `set`, `get`, `remove`,
- * `withAttributes`, and `withConverter` methods that operate on
- * `document.cookie`.
+ * Создаёт CookieJar — объект с методами `set`, `get`, `remove`,
+ * `withAttributes` и `withConverter`, работающими с `document.cookie`.
  *
- * @param converter        - Encode/decode pair for cookie values.
- * @param defaultAttributes - Default attributes applied to every `set` call.
- * @returns A CookieJar instance.
+ * @param converter        - Пара encode/decode для значений cookie.
+ * @param defaultAttributes - Атрибуты по умолчанию, применяемые при каждом вызове `set`.
+ * @returns Экземпляр CookieJar.
  */
 export function createCookieJar(
   converter: CookieConverter,
   defaultAttributes: CookieAttributes,
 ): CookieJar {
   /**
-   * Write (set) a cookie.
+   * Записывает (устанавливает) cookie.
    *
-   * @param name       - Cookie name.
-   * @param value      - Cookie value (will be encoded by the converter).
-   * @param attributes - Optional per-call attributes merged over defaults.
-   * @returns The full `document.cookie` assignment string, or `undefined`
-   *          when `document` is unavailable (e.g. in a service worker).
+   * @param name       - Имя cookie.
+   * @param value      - Значение cookie (будет закодировано конвертером).
+   * @param attributes - Необязательные атрибуты для данного вызова, объединяемые с defaults.
+   * @returns Полная строка присваивания `document.cookie` или `undefined`,
+   *          если `document` недоступен (например, в service worker).
    */
   function set(
     name: string,
@@ -190,24 +189,24 @@ export function createCookieJar(
       attributes ?? {},
     );
 
-    // If expires is a number, convert to a Date (days from now).
+    // Если expires — число, конвертируем в Date (дней от текущего момента).
     if (typeof mergedAttributes.expires === "number") {
       mergedAttributes.expires = new Date(
         Date.now() + mergedAttributes.expires * MS_PER_DAY,
       );
     }
 
-    // Convert Date to UTC string for the cookie header.
+    // Конвертируем Date в UTC-строку для заголовка cookie.
     if (mergedAttributes.expires instanceof Date) {
       mergedAttributes.expires = mergedAttributes.expires.toUTCString();
     }
 
-    // Encode the cookie name, restoring a handful of safe characters.
+    // Кодируем имя cookie, восстанавливая несколько безопасных символов.
     const encodedName = encodeURIComponent(name)
       .replace(/%(2[346B]|5E|60|7C)/g, decodeURIComponent)
       .replace(/[()]/g, escape);
 
-    // Build the attribute string ("; path=/; secure" etc.).
+    // Формируем строку атрибутов ("; path=/; secure" и т.д.).
     let attributeString = "";
     for (const attrKey in mergedAttributes) {
       const attrValue = mergedAttributes[attrKey];
@@ -216,7 +215,7 @@ export function createCookieJar(
       }
       attributeString += "; " + attrKey;
       if (attrValue !== true) {
-        // Truncate at the first semicolon to prevent attribute injection.
+        // Обрезаем по первой точке с запятой для предотвращения инъекции атрибутов.
         attributeString += "=" + String(attrValue).split(";")[0];
       }
     }
@@ -227,11 +226,10 @@ export function createCookieJar(
   }
 
   /**
-   * Read cookies.
+   * Читает cookie.
    *
-   * @param name - If provided, returns only the value for that cookie name.
-   *               If omitted, returns a `Record<string, string>` of all
-   *               readable cookies.
+   * @param name - Если указан, возвращает только значение cookie с данным именем.
+   *               Если опущен, возвращает `Record<string, string>` всех доступных cookie.
    */
   function get(): Record<string, string>;
   function get(name: string): string | undefined;
@@ -256,12 +254,12 @@ export function createCookieJar(
         const decodedName = decodeURIComponent(parts[0]);
         jar[decodedName] = converter.read(rawValue, decodedName);
 
-        // If we were looking for a specific cookie and found it, stop early.
+        // Если искали конкретный cookie и нашли его, прерываем перебор досрочно.
         if (name === decodedName) {
           break;
         }
       } catch {
-        // Skip cookies that fail to decode.
+        // Пропускаем cookie, которые не удалось декодировать.
       }
     }
 
@@ -269,15 +267,15 @@ export function createCookieJar(
   }
 
   /**
-   * Remove a cookie by setting its expiry to the past.
+   * Удаляет cookie, устанавливая срок его истечения в прошлое.
    */
   function remove(name: string, attributes?: CookieAttributes): void {
     set(name, "", assign({}, attributes ?? {}, { expires: -1 }));
   }
 
   /**
-   * Create a new CookieJar that inherits this jar's converter but uses
-   * merged attributes.
+   * Создаёт новый CookieJar, наследующий конвертер данного jar, но использующий
+   * объединённые атрибуты.
    */
   function withAttributes(extraAttributes: CookieAttributes): CookieJar {
     return createCookieJar(
@@ -287,8 +285,8 @@ export function createCookieJar(
   }
 
   /**
-   * Create a new CookieJar that inherits this jar's attributes but uses
-   * a merged converter.
+   * Создаёт новый CookieJar, наследующий атрибуты данного jar, но использующий
+   * объединённый конвертер.
    */
   function withConverter(
     extraConverter: Partial<CookieConverter>,
@@ -309,15 +307,15 @@ export function createCookieJar(
 }
 
 // ---------------------------------------------------------------------------
-// Default instance
+// Экземпляр по умолчанию
 // ---------------------------------------------------------------------------
 
 /**
- * Pre-configured CookieJar using the default percent-encoding converter
- * and `path: "/"` so cookies are accessible across the entire site.
+ * Преднастроенный CookieJar, использующий конвертер процентного кодирования
+ * по умолчанию и `path: "/"`, чтобы cookie были доступны на всём сайте.
  *
- * This is the primary export used throughout the extension to read/write
- * Wildberries cookies (auth tokens, session identifiers, etc.).
+ * Является основным экспортом, используемым в расширении для чтения и записи
+ * cookie Wildberries (токены авторизации, идентификаторы сессии и т.д.).
  */
 export const cookies: CookieJar = createCookieJar(defaultConverter, {
   path: "/",

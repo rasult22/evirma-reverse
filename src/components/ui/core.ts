@@ -1,23 +1,23 @@
 /**
- * Core UI components for the EVIRMA 2 extension.
- * Deobfuscated from C3-_7kNr.js
+ * Базовые UI-компоненты расширения EVIRMA 2.
+ * Деобфусцировано из C3-_7kNr.js
  *
- * Contains: StorageError, ChromeStorage, Session/ClientId management,
- * Flex layout, Icon system, Logo, Spinner, Button, AlertMessage, and Analytics.
+ * Содержит: StorageError, ChromeStorage, управление Session/ClientId,
+ * Flex-раскладку, систему иконок, Logo, Spinner, Button, AlertMessage и Analytics.
  */
 
 import React from 'react';
-import classNames from 'classnames'; // mapped from ./D59klTH8.js `f`
-import { appConfig } from '../../shared/utils/constants'; // mapped from ./BKLOnF_E.js `g`
+import classNames from 'classnames'; // взято из ./D59klTH8.js `f`
+import { appConfig } from '../../shared/utils/constants'; // взято из ./BKLOnF_E.js `g`
 import {
   StorageType,
   getStorageArea,
   chromeStorageConstants,
   isExpired,
-} from '../../shared/storage/chromeStorage'; // mapped from ./vmEs6V5t.js
+} from '../../shared/storage/chromeStorage'; // взято из ./vmEs6V5t.js
 
 // ---------------------------------------------------------------------------
-// Storage Errors
+// Ошибки хранилища
 // ---------------------------------------------------------------------------
 
 export class StorageError extends Error {
@@ -38,7 +38,7 @@ export class StorageContextLostError extends StorageError {
   constructor(...args: ConstructorParameters<typeof StorageError>) {
     super(...args);
     this.name = 'StorageContextLostError';
-    this.message = 'Context was lost';
+    this.message = 'Контекст был утерян';
     Object.setPrototypeOf(this, StorageContextLostError.prototype);
   }
 }
@@ -48,7 +48,7 @@ function isContextInvalidated(error: unknown): boolean {
 }
 
 // ---------------------------------------------------------------------------
-// Expiry helpers
+// Вспомогательные функции для работы со сроком действия
 // ---------------------------------------------------------------------------
 
 const RELATIVE_EXPIRY_REGEX = /^\+(\d+)([smhd])$/i;
@@ -59,7 +59,7 @@ export function isRelativeExpiry(value: unknown): value is string {
 
 export function parseRelativeExpiry(value: string): Date {
   const match = value.match(RELATIVE_EXPIRY_REGEX);
-  if (!match) throw new Error('Wrong expiredAt format');
+  if (!match) throw new Error('Неверный формат expiredAt');
 
   const date = new Date();
   const amount = parseFloat(match[1]);
@@ -93,7 +93,7 @@ function resolveExpiry(input: ExpiryInput): Date | undefined {
 const identity = <T>(value: T): T => value;
 
 // ---------------------------------------------------------------------------
-// Chrome Storage Wrapper
+// Обёртка над Chrome Storage
 // ---------------------------------------------------------------------------
 
 interface StorageOptions<T> {
@@ -186,7 +186,7 @@ export function createChromeStorage<T = any>({
       await storage.set({ [fullKey]: entry });
     } catch (error) {
       if (unwrapErrors || isContextInvalidated(error)) throw error;
-      throw new Error(`Can't set [${fullKey}] value in ${type} storage`, { cause: error });
+      throw new Error(`Не удалось записать [${fullKey}] в хранилище ${type}`, { cause: error });
     }
   };
 
@@ -240,7 +240,7 @@ export function createChromeStorage<T = any>({
 }
 
 // ---------------------------------------------------------------------------
-// Session ID & Client ID
+// Session ID и Client ID
 // ---------------------------------------------------------------------------
 
 const SESSION_TIMEOUT_MINUTES = 30;
@@ -304,7 +304,7 @@ export async function getClientId(): Promise<string> {
 }
 
 // ---------------------------------------------------------------------------
-// Utility: capitalize
+// Утилита: capitalize (первая буква заглавная)
 // ---------------------------------------------------------------------------
 
 export function capitalize(str: string): string {
@@ -312,13 +312,13 @@ export function capitalize(str: string): string {
 }
 
 // ---------------------------------------------------------------------------
-// CSS Module class names (obfuscated CSS hashes)
+// Имена классов CSS-модулей (обфусцированные хэши CSS)
 // ---------------------------------------------------------------------------
 
 const rootStyles = { root: 'QgIc5pw' };
 
 // ---------------------------------------------------------------------------
-// Gap / Spacing system
+// Система отступов (Gap / Spacing)
 // ---------------------------------------------------------------------------
 
 const GAP_BASE = 4;
@@ -356,7 +356,7 @@ function resolveGapStyle(gap: GapSize | number | (GapSize | number)[]): string |
 }
 
 // ---------------------------------------------------------------------------
-// Flex Layout Component
+// Компонент Flex-раскладки
 // ---------------------------------------------------------------------------
 
 const flexStyles = {
@@ -417,57 +417,57 @@ export const Flex: React.FC<FlexProps> = ({
 };
 
 // ---------------------------------------------------------------------------
-// Icon System
+// Система иконок
 // ---------------------------------------------------------------------------
 
 const iconStyles = { icon: 'J8kHJ1t' };
 
 /**
- * Icon names mapped to inline SVG data URIs.
- * The original code embeds full Font Awesome & custom SVGs as data:image/svg+xml strings.
- * Below we keep the mapping by name; the actual data URIs are omitted for brevity
- * but would be the original base64/percent-encoded SVGs from the extension assets.
+ * Имена иконок, сопоставленные с inline SVG data URI.
+ * Оригинальный код встраивает полные Font Awesome и кастомные SVG в виде строк data:image/svg+xml.
+ * Ниже хранится маппинг по именам; сами data URI опущены для краткости,
+ * но в оригинале это base64/percent-encoded SVG из ресурсов расширения.
  */
 const ICON_MAP: Record<string, string> = {
-  android: 'data:image/svg+xml,...', // Android robot icon
-  apple: 'data:image/svg+xml,...', // Apple logo
-  arrow: 'data:image/svg+xml,...', // Down arrow
-  calculator: 'data:image/svg+xml,...', // Calculator
-  calendar: 'data:image/svg+xml,...', // Calendar
-  check: 'data:image/svg+xml,...', // Checkmark
-  chevron: 'data:image/svg+xml,...', // Chevron down
-  circleCheck: 'data:image/svg+xml,...', // Circle with check
-  circleClose: 'data:image/svg+xml,...', // Circle with X
-  circleInfoFill: 'data:image/svg+xml,...', // Info circle filled
-  clock: 'data:image/svg+xml,...', // Clock
-  cloud: 'data:image/svg+xml,...', // Cloud
-  connectorOff: 'data:image/svg+xml,...', // Connector scissors
-  copy: 'data:image/svg+xml,...', // Copy/clipboard
-  cross: 'data:image/svg+xml,...', // X/close
-  crown: 'data:image/svg+xml,...', // Crown/premium
-  desktop: 'data:image/svg+xml,...', // Desktop monitor
-  download: 'data:image/svg+xml,...', // Download arrow
-  feedback: 'data:image/svg+xml,...', // Chat bubble
-  link: 'data:image/svg+xml,...', // External link
-  location: 'data:image/svg+xml,...', // Map pin
-  message: 'data:image/svg+xml,...', // Message bubble
-  play: 'data:image/svg+xml,...', // Play triangle
-  plus: 'data:image/svg+xml,...', // Plus sign
-  profile: 'data:image/svg+xml,...', // User profile
-  questionCircle: 'data:image/svg+xml,...', // Question mark circle
-  rocket: 'data:image/svg+xml,...', // Rocket
-  ruble: 'data:image/svg+xml,...', // Ruble currency
-  sale: 'data:image/svg+xml,...', // Sale badge
-  settings: 'data:image/svg+xml,...', // Settings gear
-  signIn: 'data:image/svg+xml,...', // Sign in arrow
-  signOut: 'data:image/svg+xml,...', // Sign out arrow
-  star: 'data:image/svg+xml,...', // Star filled
-  stopCircle: 'data:image/svg+xml,...', // Stop circle
-  target: 'data:image/svg+xml,...', // Target/crosshair
-  telegram: 'data:image/svg+xml,...', // Telegram paper plane
-  trash: 'data:image/svg+xml,...', // Trash can
-  warehouseCart: 'data:image/svg+xml,...', // Warehouse cart
-  warning: 'data:image/svg+xml,...', // Warning triangle
+  android: 'data:image/svg+xml,...', // Иконка робота Android
+  apple: 'data:image/svg+xml,...', // Логотип Apple
+  arrow: 'data:image/svg+xml,...', // Стрелка вниз
+  calculator: 'data:image/svg+xml,...', // Калькулятор
+  calendar: 'data:image/svg+xml,...', // Календарь
+  check: 'data:image/svg+xml,...', // Галочка
+  chevron: 'data:image/svg+xml,...', // Шеврон вниз
+  circleCheck: 'data:image/svg+xml,...', // Круг с галочкой
+  circleClose: 'data:image/svg+xml,...', // Круг с крестиком
+  circleInfoFill: 'data:image/svg+xml,...', // Заполненный круг с информацией
+  clock: 'data:image/svg+xml,...', // Часы
+  cloud: 'data:image/svg+xml,...', // Облако
+  connectorOff: 'data:image/svg+xml,...', // Ножницы / отключение коннектора
+  copy: 'data:image/svg+xml,...', // Копировать / буфер обмена
+  cross: 'data:image/svg+xml,...', // Крестик / закрыть
+  crown: 'data:image/svg+xml,...', // Корона / премиум
+  desktop: 'data:image/svg+xml,...', // Монитор
+  download: 'data:image/svg+xml,...', // Стрелка загрузки
+  feedback: 'data:image/svg+xml,...', // Пузырь чата
+  link: 'data:image/svg+xml,...', // Внешняя ссылка
+  location: 'data:image/svg+xml,...', // Маркер на карте
+  message: 'data:image/svg+xml,...', // Пузырь сообщения
+  play: 'data:image/svg+xml,...', // Треугольник воспроизведения
+  plus: 'data:image/svg+xml,...', // Плюс
+  profile: 'data:image/svg+xml,...', // Профиль пользователя
+  questionCircle: 'data:image/svg+xml,...', // Круг со знаком вопроса
+  rocket: 'data:image/svg+xml,...', // Ракета
+  ruble: 'data:image/svg+xml,...', // Знак рубля
+  sale: 'data:image/svg+xml,...', // Значок скидки
+  settings: 'data:image/svg+xml,...', // Шестерёнка настроек
+  signIn: 'data:image/svg+xml,...', // Стрелка входа
+  signOut: 'data:image/svg+xml,...', // Стрелка выхода
+  star: 'data:image/svg+xml,...', // Заполненная звезда
+  stopCircle: 'data:image/svg+xml,...', // Круг со стопом
+  target: 'data:image/svg+xml,...', // Прицел / мишень
+  telegram: 'data:image/svg+xml,...', // Самолётик Telegram
+  trash: 'data:image/svg+xml,...', // Корзина
+  warehouseCart: 'data:image/svg+xml,...', // Тележка склада
+  warning: 'data:image/svg+xml,...', // Треугольник предупреждения
 };
 
 export type IconName = keyof typeof ICON_MAP;
@@ -481,8 +481,8 @@ export interface IconProps extends React.HTMLAttributes<HTMLElement> {
 }
 
 /**
- * Renders an icon using CSS mask-image. The icon is an `<i>` element
- * whose mask-image is set to the SVG data URI for the given icon name.
+ * Отрисовывает иконку через CSS mask-image. Иконка представляет собой элемент `<i>`,
+ * у которого mask-image задан как SVG data URI для указанного имени иконки.
  */
 export const Icon: React.FC<IconProps> & Record<string, React.FC<Omit<IconProps, 'name'>>> = (({
   name,
@@ -520,7 +520,7 @@ export const Icon: React.FC<IconProps> & Record<string, React.FC<Omit<IconProps,
   });
 }) as any;
 
-// Dynamically create named sub-components like Icon.Rocket, Icon.Warning, etc.
+// Динамически создаём именованные подкомпоненты, например Icon.Rocket, Icon.Warning и т.д.
 Object.keys(ICON_MAP).forEach((iconName) => {
   const displayName = capitalize(iconName);
   const IconComponent: React.FC<Omit<IconProps, 'name'>> = (props) =>
@@ -530,7 +530,7 @@ Object.keys(ICON_MAP).forEach((iconName) => {
 });
 
 // ---------------------------------------------------------------------------
-// Logo Components
+// Компоненты логотипа
 // ---------------------------------------------------------------------------
 
 const logoStyles = {
@@ -553,7 +553,7 @@ export interface LogoSvgProps extends React.SVGAttributes<SVGSVGElement> {
   variant?: LogoColorVariant;
 }
 
-/** The EVIRMA "V" logo as an inline SVG with three gradient paths. */
+/** Логотип EVIRMA в виде буквы "V" — inline SVG с тремя градиентными путями. */
 export const LogoSvg: React.FC<LogoSvgProps> = ({ className, variant, ...rest }) => {
   const colors = variant ? LOGO_COLORS[variant] : LOGO_COLORS.prod;
 
@@ -584,7 +584,7 @@ export interface LogoTitleProps {
   className?: string;
 }
 
-/** Displays the public app name text. */
+/** Отображает публичное название приложения. */
 export const LogoTitle: React.FC<LogoTitleProps> = ({ className }) => {
   return React.createElement(
     'span',
@@ -598,7 +598,7 @@ export interface LogoVersionProps {
   classNames?: { name?: string; version?: string };
 }
 
-/** Displays the app name with a version badge. */
+/** Отображает название приложения с бейджем версии. */
 export const LogoWithVersion: React.FC<LogoVersionProps> = ({ className, classNames: cn }) => {
   return React.createElement(
     Flex,
@@ -624,7 +624,7 @@ export interface LogoProps {
   withVersion?: boolean;
 }
 
-/** Full logo component: SVG icon + title, optionally with version. */
+/** Полный компонент логотипа: SVG-иконка + заголовок, опционально с версией. */
 export const Logo: React.FC<LogoProps> = ({
   className,
   classNames: cn,
@@ -649,7 +649,7 @@ export const Logo: React.FC<LogoProps> = ({
 };
 
 // ---------------------------------------------------------------------------
-// Spinner
+// Спиннер
 // ---------------------------------------------------------------------------
 
 const spinnerStyles = {
@@ -661,7 +661,7 @@ export interface SpinnerProps extends React.SVGAttributes<SVGSVGElement> {
   className?: string;
 }
 
-/** Animated circular spinner (SVG circle with CSS animation). */
+/** Анимированный круговой спиннер (SVG-окружность с CSS-анимацией). */
 export const Spinner: React.FC<SpinnerProps> = ({ className, ...rest }) => {
   const mountTime = React.useRef(Date.now());
   const spinnerDelay = -(mountTime.current % 2000);
@@ -689,7 +689,7 @@ export const Spinner: React.FC<SpinnerProps> = ({ className, ...rest }) => {
 };
 
 // ---------------------------------------------------------------------------
-// Button
+// Кнопка
 // ---------------------------------------------------------------------------
 
 const buttonStyles = {
@@ -722,7 +722,7 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   suffix?: React.ReactNode;
 }
 
-/** Styled button component with loading state, variants, and sizes. */
+/** Стилизованный компонент кнопки с состоянием загрузки, вариантами и размерами. */
 export const Button: React.FC<ButtonProps> = ({
   className,
   children,
@@ -777,7 +777,7 @@ export const Button: React.FC<ButtonProps> = ({
 };
 
 // ---------------------------------------------------------------------------
-// AlertMessage
+// Сообщение-оповещение (AlertMessage)
 // ---------------------------------------------------------------------------
 
 const alertStyles = {
@@ -807,7 +807,7 @@ export interface AlertMessageProps {
   buttons?: React.ReactNode;
 }
 
-/** A styled alert / notification banner with optional logo, title, close button, and action buttons. */
+/** Стилизованный баннер оповещения / уведомления с опциональным логотипом, заголовком, кнопкой закрытия и кнопками действий. */
 export const AlertMessage: React.FC<AlertMessageProps> = ({
   type = 'default',
   title,

@@ -1,17 +1,17 @@
 /**
- * Shared enums, helpers, and Russian text stemming utilities
- * used across the EVIRMA 2 extension.
+ * Общие перечисления, вспомогательные утилиты и инструменты стемминга
+ * русского текста, используемые в расширении EVIRMA 2.
  *
- * Original: vmEs6V5t.js
+ * Оригинал: vmEs6V5t.js
  */
 
-// Snowball stemmer for Russian text processing
-// Original was bundled in C8LPD7Z6.js (snowball-stemmers library)
-// Using 'snowball-stemmers' npm package as replacement
+// Snowball-стеммер для обработки русского текста
+// Оригинал был собран в C8LPD7Z6.js (библиотека snowball-stemmers)
+// Используется npm-пакет 'snowball-stemmers' в качестве замены
 import snowball from 'snowball-stemmers';
 
 // ---------------------------------------------------------------------------
-// Storage configuration
+// Конфигурация хранилища
 // ---------------------------------------------------------------------------
 
 export const storageConfig = {
@@ -19,10 +19,10 @@ export const storageConfig = {
 };
 
 // ---------------------------------------------------------------------------
-// Storage helpers
+// Вспомогательные функции хранилища
 // ---------------------------------------------------------------------------
 
-/** Returns the requested `chrome.storage` area or throws if it is missing from the manifest. */
+/** Возвращает запрошенную область `chrome.storage` или выбрасывает исключение, если она отсутствует в манифесте. */
 export function getStorageArea(area: string): chrome.storage.StorageArea {
   if ((chrome.storage as any)[area] !== undefined) {
     return (chrome.storage as any)[area];
@@ -32,42 +32,42 @@ export function getStorageArea(area: string): chrome.storage.StorageArea {
   );
 }
 
-/** Returns `true` when `date` is in the past relative to `now`. */
+/** Возвращает `true`, если `date` находится в прошлом относительно `now`. */
 export function isDateExpired(date: Date | null | undefined, now: Date = new Date()): boolean {
   return (date && date.valueOf() < now.valueOf()) || false;
 }
 
 // ---------------------------------------------------------------------------
-// Enums
+// Перечисления
 // ---------------------------------------------------------------------------
 
-/** Chrome storage areas used by the extension. */
+/** Области хранилища Chrome, используемые расширением. */
 export enum StorageArea {
   Local = "local",
   Sync = "sync",
   Session = "session",
 }
 
-/** Chrome extension context access levels (mirrors `chrome.storage.AccessLevel`). */
+/** Уровни доступа контекста расширения Chrome (отражает `chrome.storage.AccessLevel`). */
 export enum StorageAccessLevel {
   ExtensionPagesOnly = "TRUSTED_CONTEXTS",
   ExtensionPagesAndContentScripts = "TRUSTED_AND_UNTRUSTED_CONTEXTS",
 }
 
-/** Wildberries auto-advertisement campaign types. */
+/** Типы кампаний автоматической рекламы Wildberries. */
 export enum AutoAdvertType {
   Auto = 8,
   SearchCatalog = 9,
 }
 
-/** Runtime context that originated / handles a message. */
+/** Контекст среды выполнения, из которого отправлено / обрабатывается сообщение. */
 export enum RuntimeContext {
   PopUp = 0,
   Background = 1,
   ContentScript = 2,
 }
 
-/** Message types exchanged between extension contexts via `chrome.runtime`. */
+/** Типы сообщений, передаваемых между контекстами расширения через `chrome.runtime`. */
 export enum ExtensionMessage {
   Ping = 0,
   Pong = 1,
@@ -85,10 +85,10 @@ export enum ExtensionMessage {
 }
 
 // ---------------------------------------------------------------------------
-// Russian text stemming
+// Стемминг русского текста
 // ---------------------------------------------------------------------------
 
-/** Common Russian stop-words that should not be stemmed. */
+/** Распространённые русские стоп-слова, которые не должны подвергаться стеммингу. */
 const RUSSIAN_STOP_WORDS: ReadonlySet<string> = new Set([
   "это", "как", "под", "так", "и", "в", "над", "к", "до", "не",
   "на", "но", "за", "то", "с", "ли", "а", "во", "от", "со",
@@ -98,15 +98,15 @@ const RUSSIAN_STOP_WORDS: ReadonlySet<string> = new Set([
 const russianStemmer = snowball.newStemmer("russian");
 
 export interface StemmedWord {
-  /** Original word as it appeared in the input. */
+  /** Исходное слово в том виде, в котором оно присутствовало во входных данных. */
   word: string;
-  /** Stemmed form, or `undefined` for stop-words / short tokens. */
+  /** Стеммированная форма или `undefined` для стоп-слов / коротких токенов. */
   stem: string | undefined;
 }
 
 /**
- * Splits `text` on whitespace, lowercases each token, and returns the
- * original word together with its Russian stem (if applicable).
+ * Разбивает `text` по пробельным символам, приводит каждый токен к нижнему
+ * регистру и возвращает исходное слово вместе с его русским стеммом (если применимо).
  */
 export function parseAndStemWords(text: string): StemmedWord[] {
   return text.split(/\s+/gu).map((token) => {

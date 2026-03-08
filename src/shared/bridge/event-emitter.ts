@@ -1,12 +1,13 @@
 /**
- * CustomEvent-based pub/sub system for communication between
- * MAIN world scripts and content scripts via document-level CustomEvents.
+ * Система pub/sub на основе CustomEvent для взаимодействия между
+ * скриптами основного мира (MAIN world) и content-скриптами через
+ * CustomEvent на уровне документа.
  *
- * Also patches localStorage.setItem to emit events when storage changes.
+ * Также патчит localStorage.setItem для генерации событий при изменении хранилища.
  */
 
 // ---------------------------------------------------------------------------
-// Types
+// Типы
 // ---------------------------------------------------------------------------
 
 export type EventCallback<T = unknown> = (payload: T) => void;
@@ -35,7 +36,7 @@ interface EventDetail<T = unknown> {
 }
 
 // ---------------------------------------------------------------------------
-// Enums
+// Перечисления
 // ---------------------------------------------------------------------------
 
 export enum LocalStorageInterceptEvents {
@@ -48,26 +49,27 @@ export interface InterceptedSetItemPayload {
 }
 
 // ---------------------------------------------------------------------------
-// Event emitter factory
+// Фабрика генератора событий
 // ---------------------------------------------------------------------------
 
 /**
- * Creates a CustomEvent-based event emitter that dispatches and listens for
- * events on `document` using a single channel name.  Every emitted message
- * is wrapped in a `CustomEvent` whose `detail` carries `{ name, payload }`.
+ * Создаёт генератор событий на основе CustomEvent, который отправляет
+ * и принимает события на `document` через единственное имя канала.
+ * Каждое отправленное сообщение оборачивается в `CustomEvent`,
+ * чей `detail` содержит `{ name, payload }`.
  *
- * @param channelName - The CustomEvent type string used as the channel.
+ * @param channelName - Строка типа CustomEvent, используемая как канал.
  */
 function createEventEmitter(channelName: string): EventEmitter {
   /**
-   * Maps original listener references to their internal DOM-event wrappers
-   * so that `removeListener` can correctly unsubscribe.
+   * Сопоставляет оригинальные ссылки на слушатели с их внутренними
+   * обёртками DOM-событий, чтобы `removeListener` мог корректно отписаться.
    */
   const listenerWrapperMap = new Map<EventCallback, EventListener>();
 
   /**
-   * Returns (or lazily creates) the DOM EventListener wrapper that
-   * corresponds to a given `callback` for a specific `eventName`.
+   * Возвращает (или лениво создаёт) обёртку DOM EventListener,
+   * соответствующую данному `callback` для конкретного `eventName`.
    */
   function getOrCreateWrapper(
     eventName: string,
@@ -136,27 +138,28 @@ function createEventEmitter(channelName: string): EventEmitter {
 }
 
 // ---------------------------------------------------------------------------
-// Singleton emitter instance (shared channel for the extension)
+// Экземпляр синглтона генератора событий (общий канал для расширения)
 // ---------------------------------------------------------------------------
 
 /**
- * The shared event emitter used across the extension.
- * The UUID acts as a unique, collision-free DOM event channel name.
+ * Общий генератор событий, используемый во всём расширении.
+ * UUID служит уникальным, бесконфликтным именем канала DOM-событий.
  */
 export const bridgeEmitter: EventEmitter = createEventEmitter(
   "2ee19d60-0d5f-4713-a6d9-d01abe0ee673",
 );
 
 // ---------------------------------------------------------------------------
-// localStorage.setItem interceptor
+// Перехватчик localStorage.setItem
 // ---------------------------------------------------------------------------
 
 const originalSetItem = localStorage.setItem.bind(localStorage);
 
 /**
- * Monkey-patches `localStorage.setItem` so that every write also emits an
- * `InterceptedSetItem` event through the bridge emitter. This allows
- * content scripts to react to storage changes made by the host page.
+ * Monkey-патчит `localStorage.setItem` так, чтобы каждая запись также
+ * генерировала событие `InterceptedSetItem` через bridge-эмиттер.
+ * Это позволяет content-скриптам реагировать на изменения хранилища,
+ * вносимые хост-страницей.
  */
 export function installLocalStorageInterceptor(): void {
   localStorage.setItem = async function (...args: [string, string]) {

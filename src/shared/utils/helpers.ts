@@ -1,20 +1,20 @@
 /**
- * Utility / helper functions (lodash-like utilities).
+ * Вспомогательные утилиты (аналог lodash).
  *
- * Deobfuscated from BXmYQqcg.js – originally a bundle of hand-picked
- * lodash functions used throughout the EVIRMA 2 extension.
+ * Деобфусцировано из BXmYQqcg.js — изначально набор отобранных функций
+ * lodash, используемых в расширении EVIRMA 2.
  *
- * Every export preserves the original single-letter alias so that
- * call-sites that import  { a, b, … }  keep working.
+ * Каждый экспорт сохраняет оригинальный однобуквенный псевдоним, чтобы
+ * точки вызова, импортирующие { a, b, … }, продолжали работать.
  */
 
 // ---------------------------------------------------------------------------
-// Internal helpers
+// Внутренние вспомогательные функции
 // ---------------------------------------------------------------------------
 
 /**
- * Unwrap an ES-module default export.
- * Used internally when the bundled lodash modules are CJS-shaped.
+ * Извлекает экспорт по умолчанию из ES-модуля.
+ * Используется внутренне, когда собранные модули lodash имеют CJS-форму.
  */
 function getDefaultExport<T>(module: T): T {
   if (
@@ -28,14 +28,14 @@ function getDefaultExport<T>(module: T): T {
 }
 
 // ---------------------------------------------------------------------------
-// Exported utilities
+// Экспортируемые утилиты
 // ---------------------------------------------------------------------------
 
 /**
- * Splits `array` into groups of `size`.
- * If `array` can't be split evenly, the final chunk contains the remaining elements.
+ * Разбивает `array` на группы по `size` элементов.
+ * Если `array` не делится нацело, последний чанк содержит оставшиеся элементы.
  *
- * Equivalent to `_.chunk`.
+ * Аналог `_.chunk`.
  */
 export function chunk<T>(array: T[] | null | undefined, size = 1): T[][] {
   if (!array || !array.length || size < 1) return [];
@@ -52,9 +52,9 @@ export function chunk<T>(array: T[] | null | undefined, size = 1): T[][] {
 }
 
 /**
- * Creates an array of `array` values not included in the `excluded` arrays.
+ * Создаёт массив значений из `array`, не входящих ни в один из массивов `excluded`.
  *
- * Equivalent to `_.difference`.
+ * Аналог `_.difference`.
  */
 export function difference<T>(array: T[], ...excluded: T[][]): T[] {
   if (!array || !array.length) return [];
@@ -65,12 +65,12 @@ export function difference<T>(array: T[], ...excluded: T[][]): T[] {
 }
 
 /**
- * Creates a debounced version of `func` that delays invocation until after
- * `wait` milliseconds have elapsed since the last time it was called.
+ * Создаёт дебаунсированную версию `func`, которая откладывает вызов до истечения
+ * `wait` миллисекунд с момента последнего обращения.
  *
- * Supports `leading`, `trailing`, and `maxWait` options.
+ * Поддерживает опции `leading`, `trailing` и `maxWait`.
  *
- * Equivalent to `_.debounce`.
+ * Аналог `_.debounce`.
  */
 export interface DebounceOptions {
   leading?: boolean;
@@ -204,9 +204,9 @@ export function debounce<T extends (...args: any[]) => any>(
 }
 
 /**
- * Creates an array of unique values that are included in all given arrays.
+ * Создаёт массив уникальных значений, присутствующих во всех переданных массивах.
  *
- * Equivalent to `_.intersection`.
+ * Аналог `_.intersection`.
  */
 export function intersection<T>(...arrays: T[][]): T[] {
   if (arrays.length === 0) return [];
@@ -220,19 +220,19 @@ export function intersection<T>(...arrays: T[][]): T[] {
 }
 
 /**
- * Creates a deep clone of `value`.
+ * Создаёт глубокую копию `value`.
  *
- * Equivalent to `_.cloneDeep`.
+ * Аналог `_.cloneDeep`.
  */
 export function cloneDeep<T>(value: T): T {
   return structuredClone(value);
 }
 
 /**
- * Creates an object composed of keys generated from the results of running
- * each element of `collection` through `iteratee`.
+ * Создаёт объект, ключи которого формируются из результатов применения
+ * `iteratee` к каждому элементу `collection`.
  *
- * Equivalent to `_.groupBy`.
+ * Аналог `_.groupBy`.
  */
 export function groupBy<T>(
   collection: T[] | Record<string, T> | null | undefined,
@@ -263,10 +263,10 @@ export function groupBy<T>(
 }
 
 /**
- * Gets the value at `path` of `object`. If the resolved value is
- * `undefined`, the `defaultValue` is returned in its place.
+ * Возвращает значение по пути `path` в объекте `object`. Если полученное
+ * значение равно `undefined`, возвращается `defaultValue`.
  *
- * Equivalent to `_.get`.
+ * Аналог `_.get`.
  */
 export function get<T = any>(
   object: any,
@@ -292,11 +292,11 @@ export function get<T = any>(
 }
 
 /**
- * Sets the value at `path` of `object`. If a portion of `path` doesn't
- * exist, it's created. Arrays are created for missing index properties,
- * objects for all other missing properties.
+ * Устанавливает значение по пути `path` в объекте `object`. Если часть пути
+ * отсутствует, она создаётся: массивы — для отсутствующих числовых индексов,
+ * объекты — для всех остальных отсутствующих свойств.
  *
- * Equivalent to `_.set`. **Mutates** the original object.
+ * Аналог `_.set`. **Мутирует** исходный объект.
  */
 export function set<T extends object>(
   object: T,
@@ -316,7 +316,7 @@ export function set<T extends object>(
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i];
 
-    // Guard against prototype pollution
+    // Защита от загрязнения прототипа
     if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
       return object;
     }
@@ -325,7 +325,7 @@ export function set<T extends object>(
       current[key] = value;
     } else {
       if (current[key] == null || typeof current[key] !== 'object') {
-        // Decide whether next level should be array or object
+        // Определяем, каким должен быть следующий уровень — массивом или объектом
         const nextKey = keys[i + 1];
         current[key] = typeof nextKey === 'number' || /^\d+$/.test(String(nextKey))
           ? []
@@ -339,9 +339,9 @@ export function set<T extends object>(
 }
 
 /**
- * Creates an array of unique values from `array`.
+ * Создаёт массив уникальных значений из `array`.
  *
- * Equivalent to `_.uniq`.
+ * Аналог `_.uniq`.
  */
 export function uniq<T>(array: T[] | null | undefined): T[] {
   if (!array || !array.length) return [];
@@ -349,10 +349,10 @@ export function uniq<T>(array: T[] | null | undefined): T[] {
 }
 
 /**
- * Creates a duplicate-free version of `array` using `iteratee` to produce
- * the value to compare by.
+ * Создаёт версию `array` без дубликатов, используя `iteratee` для получения
+ * значения, по которому производится сравнение.
  *
- * Equivalent to `_.uniqBy`.
+ * Аналог `_.uniqBy`.
  */
 export function uniqBy<T>(
   array: T[] | null | undefined,
@@ -380,10 +380,10 @@ export function uniqBy<T>(
 }
 
 /**
- * Creates a flattened array of values by running each element in
- * `collection` through `iteratee` and flattening the mapped results.
+ * Создаёт плоский массив значений, применяя `iteratee` к каждому элементу
+ * `collection` и разворачивая результаты отображения.
  *
- * Equivalent to `_.flatMap`.
+ * Аналог `_.flatMap`.
  */
 export function flatMap<T, R>(
   collection: T[] | Record<string, T> | null | undefined,
@@ -414,9 +414,9 @@ export function flatMap<T, R>(
 }
 
 /**
- * Sorts `collection` by `iteratees` in the given `orders`.
+ * Сортирует `collection` по `iteratees` в заданном порядке `orders`.
  *
- * Equivalent to `_.orderBy`.
+ * Аналог `_.orderBy`.
  */
 export function orderBy<T>(
   collection: T[] | Record<string, T> | null | undefined,
@@ -456,9 +456,9 @@ export function orderBy<T>(
 }
 
 /**
- * Computes the sum of the values in `array`.
+ * Вычисляет сумму значений в `array`.
  *
- * Equivalent to `_.sum`.
+ * Аналог `_.sum`.
  */
 export function sum(array: number[] | null | undefined): number {
   if (!array || !array.length) return 0;
@@ -472,9 +472,9 @@ export function sum(array: number[] | null | undefined): number {
 }
 
 /**
- * Computes the mean (average) of the values in `array`.
+ * Вычисляет среднее арифметическое значений в `array`.
  *
- * Equivalent to `_.mean`.
+ * Аналог `_.mean`.
  */
 export function mean(array: number[] | null | undefined): number {
   if (!array || !array.length) return NaN;
@@ -482,8 +482,8 @@ export function mean(array: number[] | null | undefined): number {
 }
 
 /**
- * Reference to the global object (`globalThis`).
- * The original code exported this directly; kept for backwards compatibility.
+ * Ссылка на глобальный объект (`globalThis`).
+ * Оригинальный код экспортировал его напрямую; сохранено для обратной совместимости.
  */
 export const globalRef: typeof globalThis =
   typeof globalThis !== 'undefined'
@@ -497,7 +497,7 @@ export const globalRef: typeof globalThis =
           : ({} as any);
 
 // ---------------------------------------------------------------------------
-// Re-export under original single-letter aliases
+// Реэкспорт под оригинальными однобуквенными псевдонимами
 // ---------------------------------------------------------------------------
 
 export {

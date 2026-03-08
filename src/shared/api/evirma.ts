@@ -1,12 +1,12 @@
 /**
  * Evirma API Client
  *
- * Handles all communication with the evirma.ru backend:
- * - Authentication (Telegram-based login/logout, token management)
- * - User info retrieval
- * - Error rules fetching
- * - Cluster/keyword search
- * - WB user-data resolution (userId, supplierId) from cookies/localStorage
+ * Обеспечивает всё взаимодействие с бэкендом evirma.ru:
+ * - Аутентификация (вход/выход через Telegram, управление токенами)
+ * - Получение информации о пользователе
+ * - Загрузка правил обработки ошибок
+ * - Поиск кластеров/ключевых слов
+ * - Получение данных WB-пользователя (userId, supplierId) из cookies/localStorage
  *
  * Source: DB-IGGvy.js (deobfuscated)
  */
@@ -25,7 +25,7 @@ import {
 } from '@/shared/lib/request';
 
 // ---------------------------------------------------------------------------
-// Constants
+// Константы
 // ---------------------------------------------------------------------------
 
 export const EVIRMA_API_BASE_URL = 'https://evirma.ru/api';
@@ -44,18 +44,18 @@ const WB_CMP_ORIGIN = 'https://cmp.wildberries.ru';
 const WB_SELLER_ORIGIN = 'https://cmp.wildberries.ru';
 
 // ---------------------------------------------------------------------------
-// Interfaces
+// Интерфейсы
 // ---------------------------------------------------------------------------
 
-/** Authentication config attached to requests to indicate what credentials to include. */
+/** Настройки аутентификации, прикрепляемые к запросам для указания передаваемых учётных данных. */
 export interface AuthenticateOptions {
-  /** Include the evirma access token as `Authorization: Bearer <token>`. */
+  /** Включить access-токен evirma в заголовок `Authorization: Bearer <token>`. */
   withAccessToken?: boolean;
-  /** Include WB user-data headers (Evirma-Wb-UserId, Evirma-Wb-SellerId). */
+  /** Включить заголовки с данными WB-пользователя (Evirma-Wb-UserId, Evirma-Wb-SellerId). */
   withUserData?: boolean;
 }
 
-/** Configuration for evirma API config constants. */
+/** Конфигурация констант evirma API. */
 export interface EvirmaConfig {
   localStorageKey: { accessToken: string };
   extensionStorageDataKey: string;
@@ -68,25 +68,25 @@ export interface EvirmaConfig {
   };
 }
 
-/** JWT payload from evirma access token. */
+/** Полезная нагрузка JWT из access-токена evirma. */
 export interface EvirmaJwtPayload {
   user?: number;
   [key: string]: unknown;
 }
 
-/** WB user-data extracted from cookies / localStorage. */
+/** Данные WB-пользователя, извлечённые из cookies / localStorage. */
 export interface WildberriesUserData {
   userId: number | undefined;
   supplierId: string | undefined;
 }
 
-/** Response from GET /v1/auth/ext/userinfo */
+/** Ответ на GET /v1/auth/ext/userinfo */
 export interface UserInfoResponse {
   user: EvirmaUser;
   token: string;
 }
 
-/** Evirma user object returned by the backend. */
+/** Объект пользователя evirma, возвращаемый бэкендом. */
 export interface EvirmaUser {
   email?: string;
   isSubscribedToMax?: boolean;
@@ -94,32 +94,32 @@ export interface EvirmaUser {
   [key: string]: unknown;
 }
 
-/** Response from POST /v1/auth/ext/url — returns a Telegram auth link. */
+/** Ответ на POST /v1/auth/ext/url — возвращает ссылку для аутентификации через Telegram. */
 export interface AuthLinkResponse {
   url?: string;
   token?: string;
   [key: string]: unknown;
 }
 
-/** Response from GET /v1/auth/ext/check/:token */
+/** Ответ на GET /v1/auth/ext/check/:token */
 export interface AuthCheckResponse {
   confirmed: boolean;
   [key: string]: unknown;
 }
 
-/** Error reporting rule fetched from /v1/error-rules.json */
+/** Правило репортинга ошибок, загружаемое из /v1/error-rules.json */
 export interface ErrorRule {
   name: string;
   allow: boolean;
 }
 
-/** Cluster search request parameters. */
+/** Параметры запроса поиска по кластерам. */
 export interface ClusterSearchParams {
   query: string;
   [key: string]: unknown;
 }
 
-/** Frequency data structure returned in cluster responses. */
+/** Структура данных частотности, возвращаемая в ответах кластеров. */
 export interface FrequencyData {
   monthly: { value?: number };
   weekly: { value?: number; trend?: number };
@@ -127,7 +127,7 @@ export interface FrequencyData {
   year: { value?: number };
 }
 
-/** Cluster keyword entry (raw API response shape). */
+/** Запись ключевого слова кластера (сырая форма ответа API). */
 export interface RawClusterKeyword {
   keyword: string;
   freq_history_weekly?: number[];
@@ -143,13 +143,13 @@ export interface RawClusterKeyword {
   conv?: { cro_m?: number; cart_conv_m?: number; order_conv_m?: number };
 }
 
-/** Cluster search response (raw). */
+/** Сырой ответ поиска по кластерам. */
 export interface ClusterSearchResponse {
   clusters: RawClusterKeyword[];
   subjects: Record<number, string>;
 }
 
-/** Parsed cluster keyword for UI consumption. */
+/** Разобранное ключевое слово кластера для отображения в UI. */
 export interface ClusterKeyword {
   keyword: string;
   words: Array<{ word: string; stem?: string }>;
@@ -167,7 +167,7 @@ export interface ClusterKeyword {
 }
 
 // ---------------------------------------------------------------------------
-// Config
+// Конфигурация
 // ---------------------------------------------------------------------------
 
 export const evirmaConfig: EvirmaConfig = {
@@ -183,7 +183,7 @@ export const evirmaConfig: EvirmaConfig = {
 };
 
 // ---------------------------------------------------------------------------
-// Token storage  (extension-level storage, shared across content scripts)
+// Хранилище токенов (хранилище уровня расширения, общее для всех контент-скриптов)
 // ---------------------------------------------------------------------------
 
 const evirmaTokenStorage = createExtensionStorage<string>({
@@ -198,7 +198,7 @@ const evirmaUserDataStorage = createExtensionStorage<WildberriesUserData>({
 
 let cachedAccessToken: string | undefined;
 
-/** Retrieve the stored evirma access token. */
+/** Получить сохранённый access-токен evirma. */
 export async function getAccessToken(): Promise<string | undefined> {
   if (cachedAccessToken === undefined) {
     cachedAccessToken = await evirmaTokenStorage.get({ key: ACCESS_TOKEN_STORAGE_KEY });
@@ -206,23 +206,23 @@ export async function getAccessToken(): Promise<string | undefined> {
   return cachedAccessToken;
 }
 
-/** Persist a new evirma access token. */
+/** Сохранить новый access-токен evirma. */
 export async function setAccessToken(token: string): Promise<void> {
   await evirmaTokenStorage.set({ key: ACCESS_TOKEN_STORAGE_KEY, value: token });
   cachedAccessToken = token;
 }
 
-/** Clear the stored evirma access token (logout). */
+/** Удалить сохранённый access-токен evirma (выход из системы). */
 export async function clearAccessToken(): Promise<void> {
   await evirmaTokenStorage.remove(ACCESS_TOKEN_STORAGE_KEY);
   cachedAccessToken = undefined;
 }
 
 // ---------------------------------------------------------------------------
-// JWT helpers
+// Вспомогательные функции для JWT
 // ---------------------------------------------------------------------------
 
-/** Decode a JWT and return its payload. */
+/** Декодировать JWT и вернуть его полезную нагрузку. */
 export function decodeJwt(token: string): EvirmaJwtPayload {
   try {
     return JSON.parse(atob(token.split('.')[1]));
@@ -232,20 +232,20 @@ export function decodeJwt(token: string): EvirmaJwtPayload {
 }
 
 // ---------------------------------------------------------------------------
-// WB user-data resolution
+// Получение данных WB-пользователя
 // ---------------------------------------------------------------------------
 
-/** Read the WB access token from localStorage (available on cmp.wildberries.ru). */
+/** Прочитать WB access-токен из localStorage (доступно на cmp.wildberries.ru). */
 function getLocalAccessToken(): string | undefined {
   return localStorage.getItem(evirmaConfig.localStorageKey.accessToken) || undefined;
 }
 
-/** Read the WB supplier-id from cookies. */
+/** Прочитать WB supplier-id из cookies. */
 function getLocalSupplierId(): string | undefined {
   return getCookie(evirmaConfig.cookieKey.supplierId) || undefined;
 }
 
-/** Build a WildberriesUserData object from locally available sources. */
+/** Собрать объект WildberriesUserData из локально доступных источников. */
 export function getWildberriesUserData(): WildberriesUserData {
   const accessToken = getLocalAccessToken();
   const payload = accessToken ? decodeJwt(accessToken) : undefined;
@@ -263,8 +263,8 @@ const isOnCmpOrigin =
 let cachedUserData: WildberriesUserData | undefined;
 
 /**
- * Resolves WB user data. On the CMP origin it reads localStorage/cookies directly.
- * From other origins it asks the CMP frame via the messaging channel.
+ * Получает данные WB-пользователя. На CMP-источнике читает localStorage/cookies напрямую.
+ * С других источников запрашивает данные у CMP-фрейма через канал сообщений.
  */
 export async function resolveWildberriesUserData(): Promise<WildberriesUserData | undefined> {
   if (cachedUserData === undefined && isOnCmpOrigin) {
@@ -280,29 +280,29 @@ export async function resolveWildberriesUserData(): Promise<WildberriesUserData 
     cachedUserData = await evirmaUserDataStorage.get({ key: EXTENSION_STORAGE_DATA_KEY });
   }
 
-  // In the real extension, a third fallback uses a cross-origin messaging channel
-  // (dn.exec("wb/getUserData", undefined, { origin: WB_CMP_ORIGIN })) to ask the
-  // CMP content-script for the data. That part depends on the messaging infra.
+  // В реальном расширении третий запасной вариант использует межсайтовый канал сообщений
+  // (dn.exec("wb/getUserData", undefined, { origin: WB_CMP_ORIGIN })) для запроса данных
+  // у контент-скрипта CMP. Эта часть зависит от инфраструктуры сообщений.
 
   return cachedUserData;
 }
 
 // ---------------------------------------------------------------------------
-// Evirma request adapter (middleware pipeline)
+// Адаптер запросов evirma (цепочка middleware)
 // ---------------------------------------------------------------------------
 
 export interface EvirmaRequestConfig extends RequestConfig {
-  /** Whether to unwrap `.result` / `.data` from the response body automatically. */
+  /** Нужно ли автоматически разворачивать `.result` / `.data` из тела ответа. */
   rawResponse?: boolean;
   authenticate?: AuthenticateOptions;
   origin?: string;
 }
 
 /**
- * Authentication middleware for the evirma API adapter.
+ * Middleware аутентификации для адаптера evirma API.
  *
- * - Attaches `Authorization: Bearer <token>` when `withAccessToken` is set.
- * - Attaches `Evirma-Wb-UserId` and `Evirma-Wb-SellerId` when `withUserData` is set.
+ * - Добавляет `Authorization: Bearer <token>` при установленном `withAccessToken`.
+ * - Добавляет `Evirma-Wb-UserId` и `Evirma-Wb-SellerId` при установленном `withUserData`.
  */
 const evirmaAuthMiddleware = {
   async onRequest(config: EvirmaRequestConfig): Promise<EvirmaRequestConfig> {
@@ -330,11 +330,11 @@ const evirmaAuthMiddleware = {
 };
 
 /**
- * Low-level evirma HTTP client. Created by composing middleware:
+ * Низкоуровневый HTTP-клиент evirma. Создаётся путём компоновки middleware:
  *   retry -> auth(evirmaAuthMiddleware) -> queue
  *
- * Default base path: https://evirma.ru/api
- * Response type: JSON
+ * Базовый путь по умолчанию: https://evirma.ru/api
+ * Тип ответа: JSON
  */
 const evirmaHttpClient = createRequestAdapter({
   middleware: composeMiddleware([withRetry, withAuth(evirmaAuthMiddleware), withQueue]),
@@ -345,10 +345,10 @@ const evirmaHttpClient = createRequestAdapter({
 });
 
 /**
- * High-level evirma API request function.
+ * Высокоуровневая функция запроса к evirma API.
  *
- * Adds standard headers (X-Request-Id, Evirma-Wb-DeviceId) and automatically
- * unwraps `response.data.result ?? response.data.data` unless `rawResponse` is set.
+ * Добавляет стандартные заголовки (X-Request-Id, Evirma-Wb-DeviceId) и автоматически
+ * разворачивает `response.data.result ?? response.data.data`, если не установлен `rawResponse`.
  */
 export async function evirmaRequest<T = unknown>(config: EvirmaRequestConfig): Promise<T> {
   const { rawResponse, ...requestConfig } = config;
@@ -381,11 +381,11 @@ export async function evirmaRequest<T = unknown>(config: EvirmaRequestConfig): P
 // ---------------------------------------------------------------------------
 
 /**
- * Request a Telegram-based authentication link.
+ * Запросить ссылку для аутентификации через Telegram.
  * POST /v1/auth/ext/url
  *
- * The returned URL should be opened in a new tab for the user to authenticate
- * via the Evirma Telegram bot.
+ * Полученный URL нужно открыть в новой вкладке, чтобы пользователь
+ * выполнил вход через Telegram-бота Evirma.
  */
 export function getAuthLink(): Promise<AuthLinkResponse> {
   return evirmaRequest<AuthLinkResponse>({
@@ -396,11 +396,11 @@ export function getAuthLink(): Promise<AuthLinkResponse> {
 }
 
 /**
- * Check whether the user has confirmed authentication for the given token.
+ * Проверить, подтвердил ли пользователь аутентификацию по заданному токену.
  * GET /v1/auth/ext/check/:token
  *
- * This is polled after opening the Telegram auth link until `confirmed === true`
- * or the timeout (default 30 minutes) is reached.
+ * Опрашивается после открытия ссылки Telegram-авторизации до тех пор, пока
+ * `confirmed === true` или не истечёт таймаут (по умолчанию 30 минут).
  */
 export function getAuthCheck(token: string): Promise<AuthCheckResponse> {
   return evirmaRequest<AuthCheckResponse>({
@@ -413,10 +413,10 @@ export function getAuthCheck(token: string): Promise<AuthCheckResponse> {
 }
 
 /**
- * Fetch the authenticated user's profile info.
+ * Получить информацию профиля аутентифицированного пользователя.
  * GET /v1/auth/ext/userinfo
  *
- * Returns both the user object and a fresh access token.
+ * Возвращает объект пользователя и свежий access-токен.
  */
 export function getUserInfo(): Promise<UserInfoResponse> {
   return evirmaRequest<UserInfoResponse>({
@@ -429,7 +429,7 @@ export function getUserInfo(): Promise<UserInfoResponse> {
 }
 
 /**
- * Log the current user out.
+ * Выполнить выход текущего пользователя.
  * POST /v1/auth/ext/logout
  */
 export function logout(): Promise<void> {
@@ -442,7 +442,7 @@ export function logout(): Promise<void> {
   });
 }
 
-/** Grouped auth API namespace. */
+/** Сгруппированное пространство имён Auth API. */
 export const authApi = {
   getAuthLink,
   getAuthCheck,
@@ -451,21 +451,21 @@ export const authApi = {
 } as const;
 
 // ---------------------------------------------------------------------------
-// Error rules API  (/v1/error-rules.json)
+// API правил ошибок  (/v1/error-rules.json)
 // ---------------------------------------------------------------------------
 
-/** Default error suppression rules baked into the extension. */
+/** Правила подавления ошибок по умолчанию, встроенные в расширение. */
 export const DEFAULT_ERROR_RULES: ErrorRule[] = [
   { name: 'RequestAdapterContextLostError', allow: false },
   { name: 'HandledError', allow: false },
 ];
 
 /**
- * Fetch the server-side error reporting rules.
+ * Загрузить серверные правила репортинга ошибок.
  * GET /v1/error-rules.json
  *
- * These rules determine which errors should be reported vs. silently swallowed.
- * The response is cached for 6 hours in extension storage.
+ * Правила определяют, какие ошибки следует репортить, а какие — молча игнорировать.
+ * Ответ кэшируется на 6 часов в хранилище расширения.
  */
 export function getErrorRules(): Promise<ErrorRule[]> {
   return evirmaRequest<ErrorRule[]>({
@@ -476,20 +476,20 @@ export function getErrorRules(): Promise<ErrorRule[]> {
   });
 }
 
-/** Grouped error-rules API namespace. */
+/** Сгруппированное пространство имён API правил ошибок. */
 export const errorRulesApi = {
   list: getErrorRules,
 } as const;
 
 // ---------------------------------------------------------------------------
-// Cluster / keyword search API  (/v1/cluster)
+// API поиска кластеров / ключевых слов  (/v1/cluster)
 // ---------------------------------------------------------------------------
 
 /**
- * Search for keyword clusters.
+ * Поиск кластеров ключевых слов.
  * GET /v1/cluster/search?query=...
  *
- * Returns clustered keyword frequency data, product counts, and conversion metrics.
+ * Возвращает данные частотности сгруппированных ключевых слов, количество товаров и метрики конверсии.
  */
 export function searchClusters(params: ClusterSearchParams): Promise<ClusterSearchResponse> {
   return evirmaRequest<ClusterSearchResponse>({
@@ -500,25 +500,25 @@ export function searchClusters(params: ClusterSearchParams): Promise<ClusterSear
   });
 }
 
-/** Grouped cluster API namespace. */
+/** Сгруппированное пространство имён API кластеров. */
 export const clusterApi = {
   search: searchClusters,
 } as const;
 
 // ---------------------------------------------------------------------------
-// Frequency data helpers
+// Вспомогательные функции для данных частотности
 // ---------------------------------------------------------------------------
 
-/** Round a float to a given number of decimal places. */
+/** Округлить число с плавающей точкой до заданного количества знаков после запятой. */
 export function roundToFixed(value: number, decimals: number): number {
   return parseFloat(value.toFixed(decimals));
 }
 
 /**
- * Build a standard FrequencyData object from raw API frequency fields.
+ * Собрать стандартный объект FrequencyData из сырых полей частотности API.
  *
- * @param freq  - Object with `monthly`, `weekly`, `weekly_trend` fields.
- * @param year  - Annual frequency value (freq365).
+ * @param freq  - Объект с полями `monthly`, `weekly`, `weekly_trend`.
+ * @param year  - Годовое значение частотности (freq365).
  */
 export function buildFrequencyData(
   freq?: { monthly?: number; weekly?: number; weekly_trend?: number },
@@ -533,10 +533,10 @@ export function buildFrequencyData(
 }
 
 /**
- * Parse a raw cluster keyword into a ClusterKeyword for UI display.
+ * Разобрать сырое ключевое слово кластера в ClusterKeyword для отображения в UI.
  *
- * @param raw       - Raw keyword data from the API.
- * @param subjects  - Map of subject IDs to their display names.
+ * @param raw       - Сырые данные ключевого слова из API.
+ * @param subjects  - Карта идентификаторов предметов к их отображаемым названиям.
  */
 export function parseClusterKeyword(
   raw: RawClusterKeyword,
@@ -559,7 +559,7 @@ export function parseClusterKeyword(
   const subjectId = raw.subjects?.[0];
   const cro = raw.conv?.cro_m || undefined;
 
-  // Estimate orders from frequency * conversion rate
+  // Оценить количество заказов как частотность * коэффициент конверсии
   const orders: Record<string, { value?: number }> = {};
   for (const key of Object.keys(freq) as Array<keyof FrequencyData>) {
     const freqValue = (freq[key] as { value?: number }).value;
@@ -569,7 +569,7 @@ export function parseClusterKeyword(
 
   return {
     keyword: raw.keyword,
-    words: [], // populated by the word-splitter utility (su) in the calling code
+    words: [], // заполняется утилитой разбивки слов (su) в вызывающем коде
     freqHistoryWeekly: raw.freq_history_weekly,
     freqHistoryMonthly: raw.freq_history_monthly,
     growthRate: raw.growth_rate,
@@ -585,19 +585,19 @@ export function parseClusterKeyword(
 }
 
 // ---------------------------------------------------------------------------
-// Auth flow helpers (for saga / state management integration)
+// Вспомогательные функции процесса авторизации (для интеграции с saga / управлением состоянием)
 // ---------------------------------------------------------------------------
 
 /**
- * Full login flow constants used by the auth saga.
+ * Константы полного процесса входа, используемые auth-сагой.
  */
 export const AUTH_FLOW_CONFIG = {
   modelName: 'feature/evirma-user-login',
   maxView: 30,
   retry: {
-    /** Initial delay between auth-check polls (3 seconds). */
+    /** Начальная задержка между опросами проверки авторизации (3 секунды). */
     delay: 3_000,
-    /** Maximum total wait time before giving up (30 minutes). */
+    /** Максимальное суммарное время ожидания до отказа (30 минут). */
     delayMax: 1_800_000,
   },
   loading: {
@@ -610,12 +610,12 @@ export const AUTH_FLOW_CONFIG = {
   analytics: {
     noTg: 'feature/evirma-user-login/no-tg',
   },
-  /** Telegram group URL for users who do not have Telegram. */
+  /** URL Telegram-группы для пользователей без Telegram. */
   urlTgMaxEvirmaJoin: 'https://t.me/+19QtjcQwF4gxMmYy',
 } as const;
 
 /**
- * User info feature constants.
+ * Константы фичи информации о пользователе.
  */
 export const USER_INFO_CONFIG = {
   modelName: 'feature/evirma-user-info',
@@ -623,7 +623,7 @@ export const USER_INFO_CONFIG = {
 } as const;
 
 /**
- * User data model constants.
+ * Константы модели данных пользователя.
  */
 export const USER_MODEL_CONFIG = {
   modelName: 'user',
@@ -631,7 +631,7 @@ export const USER_MODEL_CONFIG = {
 } as const;
 
 /**
- * Error rules model constants.
+ * Константы модели правил ошибок.
  */
 export const ERROR_RULES_CONFIG = {
   modelName: 'error-rules',
@@ -643,7 +643,7 @@ export const ERROR_RULES_CONFIG = {
 } as const;
 
 // ---------------------------------------------------------------------------
-// Installed extensions detection
+// Определение установленных расширений
 // ---------------------------------------------------------------------------
 
 export interface ExtensionDetectEntry {
@@ -657,10 +657,10 @@ export interface ExtensionDetectResult {
 }
 
 /**
- * List of competitor extensions the app detects.
- * - "nr" = some extension (blkidjnfpdkelkkelhlongdbiiabfojn)
- * - "mk" = some extension (hgldjkalfmhnlaldjageiphbhfacieip)
- * - "mg" = some extension (hcamomjnbljieinbgbmgbimfpchjhfna)
+ * Список расширений конкурентов, определяемых приложением.
+ * - "nr" = некоторое расширение (blkidjnfpdkelkkelhlongdbiiabfojn)
+ * - "mk" = некоторое расширение (hgldjkalfmhnlaldjageiphbhfacieip)
+ * - "mg" = некоторое расширение (hcamomjnbljieinbgbmgbimfpchjhfna)
  */
 export const COMPETITOR_EXTENSIONS: ExtensionDetectEntry[] = [
   { name: 'nr', asset: 'chrome-extension://blkidjnfpdkelkkelhlongdbiiabfojn/js/inject.js' },
@@ -669,8 +669,8 @@ export const COMPETITOR_EXTENSIONS: ExtensionDetectEntry[] = [
 ];
 
 /**
- * Detect which competitor extensions are installed by performing HEAD requests
- * against their known asset URLs.
+ * Определить, какие расширения конкурентов установлены, выполняя HEAD-запросы
+ * к известным URL их ресурсов.
  */
 export async function detectInstalledExtensions(
   entries: ExtensionDetectEntry[],
@@ -693,14 +693,14 @@ export async function detectInstalledExtensions(
 }
 
 /**
- * Filter detection results to only installed extension names.
+ * Отфильтровать результаты обнаружения, оставив только имена установленных расширений.
  */
 export function getInstalledExtensionNames(results: ExtensionDetectResult[]): string[] {
   return results.filter((r) => r.isInstall).map((r) => r.name);
 }
 
 // ---------------------------------------------------------------------------
-// Header-too-large error cookie cleanup
+// Очистка cookies при ошибке «заголовок слишком большой»
 // ---------------------------------------------------------------------------
 
 interface CookieToRemove {
@@ -709,9 +709,9 @@ interface CookieToRemove {
 }
 
 /**
- * Cookies that may cause "header too large" errors when the neuromarket
- * competitor extension is installed. These are cleaned up when the "nr"
- * extension is *not* present (meaning the user uninstalled it but cookies remain).
+ * Cookies, которые могут вызывать ошибки «заголовок слишком большой» при установленном
+ * расширении конкурента neuromarket. Удаляются, когда расширение "nr"
+ * *не* обнаружено (пользователь удалил расширение, но cookies остались).
  */
 export function getHeaderTooLargeCookies(): CookieToRemove[] {
   const domain =

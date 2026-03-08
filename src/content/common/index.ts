@@ -1,8 +1,8 @@
 /**
- * Common content script loaded on all wildberries.ru pages.
- * Runs at document_start.
- * Original: B2oKpuay.js (was only Sentry initialization, now removed)
+ * Общий контент-скрипт, загружаемый на всех страницах wildberries.ru.
+ * Выполняется на этапе document_start.
+ * Оригинал: B2oKpuay.js (содержал только инициализацию Sentry, теперь удалено)
  */
 
-// This script is injected into all WB pages as an early content script.
-// It can be used for shared initialization that needs to run before domain-specific scripts.
+// Этот скрипт внедряется во все страницы WB как ранний контент-скрипт.
+// Может использоваться для общей инициализации, которая должна произойти до доменных скриптов.

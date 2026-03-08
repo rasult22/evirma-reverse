@@ -1,18 +1,18 @@
 /**
- * Wildberries API endpoints and HTTP calls.
+ * Эндпоинты и HTTP-вызовы Wildberries API.
  *
- * Covers the WB Advertising API (advert-api.wildberries.ru) and the
- * internal CMP (campaign-management-platform) proxy via evirma.ru.
- * Also includes WB CDN helpers for menus and media routes.
+ * Охватывает WB Advertising API (advert-api.wildberries.ru) и внутренний
+ * прокси CMP (campaign-management-platform) через evirma.ru.
+ * Также включает вспомогательные функции WB CDN для меню и медиамаршрутов.
  *
  * Source: Dqb6DnzI.js (Evirma 2 v2.28.4)
  */
 
 // ---------------------------------------------------------------------------
-// Types – API request / response shapes
+// Типы – формы запросов / ответов API
 // ---------------------------------------------------------------------------
 
-/** Authentication options attached to every request descriptor. */
+/** Параметры аутентификации, прикрепляемые к каждому дескриптору запроса. */
 export interface AuthenticateOptions {
   withAccessToken?: boolean;
   withUserData?: boolean;
@@ -20,24 +20,24 @@ export interface AuthenticateOptions {
   withApiToken?: boolean;
 }
 
-/** Queue / rate-limit descriptor for request throttling. */
+/** Дескриптор очереди / ограничения частоты запросов. */
 export interface QueueOptions {
   limit: number;
   period: number;
   burst?: number;
 }
 
-/** Cache descriptor for response memoization. */
+/** Дескриптор кэша для мемоизации ответов. */
 export interface CacheOptions {
-  /** Time-to-live expression like "+10m" or "+24h". */
+  /** Выражение времени жизни, например "+10m" или "+24h". */
   expiredAt: string;
-  /** Custom cache-key builder. */
+  /** Пользовательский построитель ключа кэша. */
   key?: (ctx: { defaultKey: string }) => string;
 }
 
-// ---- Evirma data-collection endpoints (POST to evirma.ru) -----------------
+// ---- Эндпоинты сбора данных Evirma (POST на evirma.ru) --------------------
 
-/** A single keyword CTR record sent to the evirma analytics backend. */
+/** Одна запись CTR ключевого слова, отправляемая в аналитический бэкенд evirma. */
 export interface KeywordCtrDataItem {
   article: number;
   date: string;
@@ -50,35 +50,35 @@ export interface KeywordCtrDataItem {
   advertId?: number;
 }
 
-/** Keyword metadata payload shape. */
+/** Форма полезной нагрузки метаданных ключевого слова. */
 export interface KeywordMetadataMap {
   [keyword: string]: unknown;
 }
 
-// ---- WB Advertising CMP API (via evirma.ru proxy) -------------------------
+// ---- WB Advertising CMP API (через прокси evirma.ru) ----------------------
 
-/** Parameters for the "set plus" (fixed-phrase) endpoint. */
+/** Параметры эндпоинта "set plus" (фиксированные фразы). */
 export interface SetPlusParams {
   advert_id: string;
   plus: string[];
   fixed: boolean;
 }
 
-/** Full statistics request (v3/fullstat) parameters. */
+/** Параметры запроса полной статистики (v3/fullstat). */
 export interface FullStatParams {
   interval: DateInterval;
   appType: number;
   id: number;
 }
 
-/** Preset-minus (exclusion management) parameters. */
+/** Параметры preset-minus (управление исключениями). */
 export interface PresetMinusParams {
   nmId: number;
   isExcluded: boolean;
   normQueries: string[];
 }
 
-/** Paginated query-list request parameters. */
+/** Параметры постраничного запроса списка запросов. */
 export interface PresetQueryListParams {
   pageSize?: number;
   pageNumber?: number;
@@ -91,14 +91,14 @@ export interface PresetQueryListParams {
   calcPages?: boolean;
 }
 
-/** Response shape from the paginated query-list endpoint. */
+/** Форма ответа постраничного эндпоинта списка запросов. */
 export interface PresetQueryListResponse {
   items: PresetQueryListItem[];
   count: number;
   pages?: number;
 }
 
-/** Individual item inside the query-list response. */
+/** Отдельный элемент внутри ответа списка запросов. */
 export interface PresetQueryListItem {
   name: string;
   is_excluded: boolean;
@@ -110,7 +110,7 @@ export interface PresetQueryListItem {
 
 // ---- WB Advertising API (advert-api.wildberries.ru) -----------------------
 
-/** Response shape from the /v0/stats/keywords endpoint. */
+/** Форма ответа эндпоинта /v0/stats/keywords. */
 export interface KeywordsStatsResponse {
   keywords: KeywordsStatsDayEntry[];
 }
@@ -127,7 +127,7 @@ export interface KeywordsStatEntry {
   sum: number;
 }
 
-/** Response from /v1/stat/words. */
+/** Ответ от /v1/stat/words. */
 export interface AdvertWordsResponse {
   words: {
     keywords?: Array<{ keyword: string }>;
@@ -137,7 +137,7 @@ export interface AdvertWordsResponse {
   };
 }
 
-/** Response from /v2/auto/stat-words. */
+/** Ответ от /v2/auto/stat-words. */
 export interface AutoStatWordsResponse {
   clusters?: Array<{ cluster: string }>;
   excluded?: string[];
@@ -145,7 +145,7 @@ export interface AutoStatWordsResponse {
 
 // ---- WB Supplier portal (JSON-RPC) ----------------------------------------
 
-/** Response from supplier portal getExtendedSupplier. */
+/** Ответ от метода getExtendedSupplier поставщика. */
 export interface ExtendedSupplierResponse {
   result: {
     supplier: {
@@ -163,16 +163,16 @@ export interface SupplierUser {
   patronymic: string;
 }
 
-// ---- WB CDN endpoints -----------------------------------------------------
+// ---- Эндпоинты WB CDN -----------------------------------------------------
 
-/** Response from the CDN upstreams endpoint. */
+/** Ответ от эндпоинта CDN upstreams. */
 export interface CdnUpstreamsResponse {
   origin: string;
 }
 
-// ---- Auth sync endpoint (evirma.ru) ----------------------------------------
+// ---- Эндпоинт синхронизации авторизации (evirma.ru) -----------------------
 
-/** Seller record sent during auth sync. */
+/** Запись продавца, отправляемая при синхронизации авторизации. */
 export interface AuthSyncSellerPayload {
   wb_seller_id: string;
   name: string;
@@ -189,28 +189,28 @@ export interface AuthSyncUserPayload {
   patronymic: string;
 }
 
-// ---- API Token endpoint (evirma.ru) ----------------------------------------
+// ---- Эндпоинт API-токена (evirma.ru) ---------------------------------------
 
-/** Request to check if an API token is present for a supplier. */
+/** Запрос на проверку наличия API-токена для поставщика. */
 export interface ApiTokenCheckRequest {
   supplier: string;
 }
 
-/** Request to save an API token for a supplier. */
+/** Запрос на сохранение API-токена для поставщика. */
 export interface ApiTokenSaveRequest {
   token: string;
   supplier: string;
 }
 
-// ---- Shared helpers --------------------------------------------------------
+// ---- Общие вспомогательные типы --------------------------------------------
 
-/** A begin/end date range used throughout the API layer. */
+/** Диапазон дат begin/end, используемый повсеместно в слое API. */
 export interface DateInterval {
   begin: string | Date;
   end: string | Date;
 }
 
-/** Parsed JWT token with expiration metadata. */
+/** Разобранный JWT-токен с метаданными об истечении срока. */
 export interface ParsedToken {
   raw: string;
   payload: Record<string, unknown> & { exp: number };
@@ -220,68 +220,68 @@ export interface ParsedToken {
 }
 
 // ---------------------------------------------------------------------------
-// Constants – base paths
+// Константы – базовые пути
 // ---------------------------------------------------------------------------
 
-/** Evirma backend data ingestion prefix. */
+/** Префикс приёма данных бэкенда Evirma. */
 const EVIRMA_DATA_PATH = "/v1/data";
 
-/** WB CMP advert prefix (proxied through evirma.ru). */
+/** Префикс рекламы WB CMP (проксируется через evirma.ru). */
 const WB_CMP_ADVERT_V5_PATH = "/v5";
 
-/** WB CMP full-statistics prefix. */
+/** Префикс полной статистики WB CMP. */
 const WB_CMP_FULLSTAT_V3_PATH = "/v3/fullstat";
 
-/** WB CMP advert entity prefix. */
+/** Префикс сущности рекламы WB CMP. */
 const WB_CMP_ADVERT_V1_PATH = "/v1/advert";
 
-/** WB Advertising API – base URL. */
+/** WB Advertising API – базовый URL. */
 export const WB_ADVERT_API_BASE_URL = "https://advert-api.wildberries.ru/adv";
 
-/** WB Advertising API – keywords stats prefix. */
+/** WB Advertising API – префикс статистики ключевых слов. */
 const WB_ADVERT_KEYWORDS_STATS_PATH = "/v0/stats/keywords";
 
-/** WB Advertising API – stat words prefix. */
+/** WB Advertising API – префикс stat words. */
 const WB_ADVERT_STAT_V1_PATH = "/v1/stat";
 
-/** WB Advertising API – auto campaign prefix. */
+/** WB Advertising API – префикс автоматической кампании. */
 const WB_ADVERT_AUTO_V1_PATH = "/v1/auto";
 
-/** WB Advertising API – auto campaign v2 prefix. */
+/** WB Advertising API – префикс автоматической кампании v2. */
 const WB_ADVERT_AUTO_V2_PATH = "/v2/auto";
 
-/** WB Advertising API – search campaign prefix. */
+/** WB Advertising API – префикс поисковой кампании. */
 const WB_ADVERT_SEARCH_V1_PATH = "/v1/search";
 
-/** WB CDN data prefix. */
+/** Префикс данных WB CDN. */
 const WB_CDN_DATA_PATH = "/vol0/data";
 
-/** WB CDN basket base URL. */
+/** Базовый URL корзины WB CDN. */
 const WB_CDN_BASKET_BASE_URL = "https://cdn.wbbasket.ru/api/v3";
 
-/** Evirma auth prefix. */
+/** Префикс авторизации Evirma. */
 const EVIRMA_AUTH_PATH = "/v1/auth";
 
-/** Evirma data prefix (v1 – token management). */
+/** Префикс данных Evirma (v1 – управление токенами). */
 const EVIRMA_V1_PATH = "/v1";
 
 // ---------------------------------------------------------------------------
-// API service objects
+// Объекты API-сервисов
 //
-// Each object groups related endpoint calls. In the original code these were
-// thin wrappers around a shared HTTP client (`Y` for evirma POST, `J` for
-// CMP proxy, `T` for WB advertising API, `Ge` for CDN GET).
+// Каждый объект группирует связанные вызовы эндпоинтов. В оригинальном коде это были
+// тонкие обёртки над общим HTTP-клиентом (`Y` для POST на evirma, `J` для
+// прокси CMP, `T` для WB Advertising API, `Ge` для GET CDN).
 // ---------------------------------------------------------------------------
 
 /**
- * Evirma data-collection API – sends keyword statistics back to evirma.ru
- * for the extension's own analytics dashboards.
+ * API сбора данных Evirma – отправляет статистику ключевых слов обратно на evirma.ru
+ * для собственных аналитических дашбордов расширения.
  */
 export const evirmaDataApi = {
   /**
-   * POST /v1/data/kct – send keyword CTR data rows.
+   * POST /v1/data/kct – отправить строки данных CTR ключевых слов.
    *
-   * Authenticated with access token + user data.
+   * Аутентификация с access-токеном + данными пользователя.
    */
   sendKeywordsCtrData(data: KeywordCtrDataItem[]) {
     return {
@@ -293,9 +293,9 @@ export const evirmaDataApi = {
   },
 
   /**
-   * POST /v1/data/kmd/save – persist keyword metadata map.
+   * POST /v1/data/kmd/save – сохранить карту метаданных ключевых слов.
    *
-   * Authenticated with access token + user data.
+   * Аутентификация с access-токеном + данными пользователя.
    */
   sendKeywordMetadataMap(data: KeywordMetadataMap) {
     return {
@@ -308,14 +308,14 @@ export const evirmaDataApi = {
 };
 
 /**
- * WB CMP "plus" (fixed-phrase) management – proxied through evirma.ru.
+ * Управление "plus" (фиксированными фразами) WB CMP – проксируется через evirma.ru.
  */
 export const wbCmpPlusApi = {
   /**
-   * PUT /v5/set-plus – toggle fixed phrases for a campaign.
+   * PUT /v5/set-plus – переключить фиксированные фразы для кампании.
    *
-   * Rate-limited: 1 request per 2 seconds.
-   * Authenticated with supplier ID + access token.
+   * Ограничение частоты: 1 запрос каждые 2 секунды.
+   * Аутентификация с ID поставщика + access-токеном.
    */
   setPlus(advertId: number | string, plus: string[], fixed: boolean) {
     return {
@@ -329,15 +329,15 @@ export const wbCmpPlusApi = {
 };
 
 /**
- * WB CMP full-statistics API – returns binary (protobuf/excel) stat dumps.
+ * API полной статистики WB CMP – возвращает бинарные (protobuf/excel) дампы статистики.
  */
 export const wbCmpFullStatApi = {
   /**
-   * GET /v3/fullstat – download full campaign statistics.
+   * GET /v3/fullstat – скачать полную статистику кампании.
    *
-   * Returns ArrayBuffer (binary).
-   * Rate-limited: 1 req/sec, cached 10 minutes.
-   * Authenticated with supplier ID + access token.
+   * Возвращает ArrayBuffer (бинарные данные).
+   * Ограничение частоты: 1 запрос/сек, кэширование на 10 минут.
+   * Аутентификация с ID поставщика + access-токеном.
    */
   getStats({ interval, appType, id }: FullStatParams) {
     return {
@@ -358,13 +358,13 @@ export const wbCmpFullStatApi = {
 };
 
 /**
- * WB CMP advert preset (exclusion/query-list) management.
+ * Управление пресетами рекламы WB CMP (исключения/список запросов).
  */
 export const wbCmpAdvertPresetApi = {
   /**
-   * PUT /v1/advert/:id/preset/minus – mark keywords as excluded for a campaign.
+   * PUT /v1/advert/:id/preset/minus – пометить ключевые слова как исключённые для кампании.
    *
-   * Authenticated with supplier ID + access token.
+   * Аутентификация с ID поставщика + access-токеном.
    */
   setExcluded(
     advertId: number,
@@ -380,9 +380,9 @@ export const wbCmpAdvertPresetApi = {
   },
 
   /**
-   * GET /v1/advert/:id/preset-info – paginated list of keywords for a campaign.
+   * GET /v1/advert/:id/preset-info – постраничный список ключевых слов для кампании.
    *
-   * Authenticated with supplier ID + access token.
+   * Аутентификация с ID поставщика + access-токеном.
    */
   getQueryList(
     advertId: number,
@@ -420,16 +420,16 @@ export const wbCmpAdvertPresetApi = {
 };
 
 /**
- * WB Advertising API – keyword statistics (advert-api.wildberries.ru).
+ * WB Advertising API – статистика ключевых слов (advert-api.wildberries.ru).
  *
- * These calls go directly to WB, authenticated with an API token.
+ * Запросы идут напрямую на WB, аутентификация с API-токеном.
  */
 export const wbAdvertKeywordsStatsApi = {
   /**
-   * GET /v0/stats/keywords – per-day keyword statistics for a campaign.
+   * GET /v0/stats/keywords – посуточная статистика ключевых слов для кампании.
    *
-   * Rate-limited: 4 reqs/sec with burst of 4.
-   * Authenticated with API token.
+   * Ограничение частоты: 4 запроса/сек с всплеском до 4.
+   * Аутентификация с API-токеном.
    */
   getKeywordsStats({ id, interval }: { id: number; interval: DateInterval }) {
     return {
@@ -443,13 +443,13 @@ export const wbAdvertKeywordsStatsApi = {
 };
 
 /**
- * WB Advertising API – stat words (search/catalog campaigns).
+ * WB Advertising API – stat words (поисковые/каталожные кампании).
  */
 export const wbAdvertStatWordsApi = {
   /**
-   * GET /v1/stat/words – retrieve all keyword entries for a campaign.
+   * GET /v1/stat/words – получить все записи ключевых слов для кампании.
    *
-   * Authenticated with API token.
+   * Аутентификация с API-токеном.
    */
   getWords(campaignId: number): object {
     return {
@@ -462,13 +462,13 @@ export const wbAdvertStatWordsApi = {
 };
 
 /**
- * WB Advertising API – auto-campaign exclusion management.
+ * WB Advertising API – управление исключениями автоматических кампаний.
  */
 export const wbAdvertAutoApi = {
   /**
-   * POST /v1/auto/set-excluded – update excluded keywords for an auto campaign.
+   * POST /v1/auto/set-excluded – обновить исключённые ключевые слова для автокампании.
    *
-   * Authenticated with API token.
+   * Аутентификация с API-токеном.
    */
   setExcluded(campaignId: number, excluded: string[]) {
     return {
@@ -482,13 +482,13 @@ export const wbAdvertAutoApi = {
 };
 
 /**
- * WB Advertising API – auto-campaign v2 stat words.
+ * WB Advertising API – stat words автокампании v2.
  */
 export const wbAdvertAutoV2Api = {
   /**
-   * GET /v2/auto/stat-words – retrieve cluster-based keyword entries.
+   * GET /v2/auto/stat-words – получить записи ключевых слов на основе кластеров.
    *
-   * Authenticated with API token.
+   * Аутентификация с API-токеном.
    */
   getStatWords(campaignId: number) {
     return {
@@ -501,13 +501,13 @@ export const wbAdvertAutoV2Api = {
 };
 
 /**
- * WB Advertising API – search/catalog campaign management.
+ * WB Advertising API – управление поисковыми/каталожными кампаниями.
  */
 export const wbAdvertSearchApi = {
   /**
-   * POST /v1/search/set-excluded – update excluded keywords.
+   * POST /v1/search/set-excluded – обновить исключённые ключевые слова.
    *
-   * Authenticated with API token.
+   * Аутентификация с API-токеном.
    */
   setExcluded(campaignId: number, excluded: string[]) {
     return {
@@ -520,9 +520,9 @@ export const wbAdvertSearchApi = {
   },
 
   /**
-   * POST /v1/search/set-plus – update fixed (plus) keywords.
+   * POST /v1/search/set-plus – обновить фиксированные (plus) ключевые слова.
    *
-   * Authenticated with API token.
+   * Аутентификация с API-токеном.
    */
   setPlus(campaignId: number, plus: string[]) {
     return {
@@ -535,9 +535,9 @@ export const wbAdvertSearchApi = {
   },
 
   /**
-   * GET /v1/search/set-plus – enable/disable fixed keywords for a campaign.
+   * GET /v1/search/set-plus – включить/отключить фиксированные ключевые слова для кампании.
    *
-   * Authenticated with API token.
+   * Аутентификация с API-токеном.
    */
   enablePlus(campaignId: number, fixed: boolean) {
     return {
@@ -550,13 +550,13 @@ export const wbAdvertSearchApi = {
 };
 
 /**
- * WB CDN – main menu and media routes.
+ * WB CDN – главное меню и медиамаршруты.
  */
 export const wbCdnApi = {
   /**
-   * GET /vol0/data/main-menu-ru-ru-v3.json – Russian main menu structure.
+   * GET /vol0/data/main-menu-ru-ru-v3.json – структура главного меню на русском языке.
    *
-   * Rate-limited: 1 req/sec, cached 24 hours.
+   * Ограничение частоты: 1 запрос/сек, кэширование на 24 часа.
    */
   getMainMenu() {
     return {
@@ -568,10 +568,10 @@ export const wbCdnApi = {
   },
 
   /**
-   * GET https://cdn.wbbasket.ru/api/v3/upstreams – media CDN route resolution.
+   * GET https://cdn.wbbasket.ru/api/v3/upstreams – определение маршрутов медиа-CDN.
    *
-   * Rate-limited: 1 req/sec, cached 24 hours.
-   * Cache key strips timestamp for deduplication.
+   * Ограничение частоты: 1 запрос/сек, кэширование на 24 часа.
+   * Ключ кэша отбрасывает временную метку для дедупликации.
    */
   getMediaRoutes() {
     return {
@@ -590,13 +590,13 @@ export const wbCdnApi = {
 };
 
 /**
- * Evirma API token management (check & save supplier API tokens).
+ * Управление API-токенами Evirma (проверка и сохранение API-токенов поставщиков).
  */
 export const evirmaApiTokenApi = {
   /**
-   * POST /v1/data/ptkc – check if an API token exists for a supplier.
+   * POST /v1/data/ptkc – проверить наличие API-токена для поставщика.
    *
-   * Authenticated with access token + user data.
+   * Аутентификация с access-токеном + данными пользователя.
    */
   check({ supplier }: ApiTokenCheckRequest) {
     return {
@@ -608,9 +608,9 @@ export const evirmaApiTokenApi = {
   },
 
   /**
-   * POST /v1/data/ptki – save/import an API token for a supplier.
+   * POST /v1/data/ptki – сохранить/импортировать API-токен для поставщика.
    *
-   * Authenticated with access token + user data.
+   * Аутентификация с access-токеном + данными пользователя.
    */
   save({ token, supplier }: ApiTokenSaveRequest) {
     return {
@@ -623,13 +623,13 @@ export const evirmaApiTokenApi = {
 };
 
 /**
- * Evirma auth sync API – synchronises seller/user data with the backend.
+ * API синхронизации авторизации Evirma – синхронизирует данные продавцов/пользователей с бэкендом.
  */
 export const evirmaAuthSyncApi = {
   /**
-   * POST /v1/auth/ext/sync – push seller list to evirma.ru for syncing.
+   * POST /v1/auth/ext/sync – отправить список продавцов на evirma.ru для синхронизации.
    *
-   * Authenticated with access token + user data.
+   * Аутентификация с access-токеном + данными пользователя.
    */
   save(sellers: AuthSyncSellerPayload[]) {
     return {
@@ -642,15 +642,15 @@ export const evirmaAuthSyncApi = {
 };
 
 /**
- * WB Supplier Portal JSON-RPC endpoint – fetches extended supplier info
- * including the list of users attached to a seller account.
+ * JSON-RPC эндпоинт портала поставщиков WB – получает расширенную информацию о поставщике,
+ * включая список пользователей, привязанных к аккаунту продавца.
  */
 export const wbSupplierPortalApi = {
   /**
    * POST /suppliers/suppliers-portal-core/suppliers/getExtendedSupplier
    *
-   * Uses JSON-RPC 2.0 format. Authenticated with access token.
-   * Credentials are included (cookies).
+   * Использует формат JSON-RPC 2.0. Аутентификация с access-токеном.
+   * Учётные данные (cookies) включены.
    */
   getExtendedSupplier(supplierId: string): object {
     return {
@@ -668,16 +668,16 @@ export const wbSupplierPortalApi = {
 };
 
 // ---------------------------------------------------------------------------
-// WB Advertising API HTTP adapter
+// HTTP-адаптер WB Advertising API
 //
-// The original code created a custom HTTP adapter for calls to
-// advert-api.wildberries.ru. It inserted an `Authorization` header with
-// the seller's WB API token and applied a shared error transformer.
+// В оригинальном коде создавался кастомный HTTP-адаптер для вызовов на
+// advert-api.wildberries.ru. Он вставлял заголовок `Authorization` с
+// WB API-токеном продавца и применял общий трансформатор ошибок.
 // ---------------------------------------------------------------------------
 
 /**
- * Request interceptor that injects the WB API token into the Authorization
- * header when `authenticate.withApiToken` is set.
+ * Перехватчик запросов, добавляющий WB API-токен в заголовок Authorization,
+ * если установлен `authenticate.withApiToken`.
  */
 export const wbAdvertApiAuthInterceptor = {
   async onRequest(
@@ -685,8 +685,8 @@ export const wbAdvertApiAuthInterceptor = {
   ) {
     const headers = new Headers(request.headers);
     if (request.authenticate?.withApiToken) {
-      // In the original code this called `_t()` which resolves the WB API
-      // token from storage. The token should be injected by the caller.
+      // В оригинальном коде здесь вызывался `_t()`, который получал WB API-токен
+      // из хранилища. Токен должен передаваться вызывающим кодом.
       // headers.set("Authorization", await resolveApiToken());
     }
     return { ...request, headers };
@@ -694,20 +694,20 @@ export const wbAdvertApiAuthInterceptor = {
 };
 
 // ---------------------------------------------------------------------------
-// Token parsing helper
+// Вспомогательная функция разбора токена
 // ---------------------------------------------------------------------------
 
 /**
- * Parse a raw JWT string into a structured {@link ParsedToken} object.
+ * Разобрать строку сырого JWT в структурированный объект {@link ParsedToken}.
  *
- * Returns `undefined` when the token is missing or cannot be decoded.
+ * Возвращает `undefined`, если токен отсутствует или не может быть декодирован.
  */
 export function parseToken(raw: string): ParsedToken | undefined {
   try {
     if (!raw) return undefined;
 
-    // `decodeJwtPayload` was imported from the auth utilities module.
-    // Inline a minimal base64url decode for the JWT payload segment.
+    // `decodeJwtPayload` был импортирован из модуля утилит авторизации.
+    // Встроенное минимальное base64url-декодирование сегмента полезной нагрузки JWT.
     const parts = raw.split(".");
     if (parts.length !== 3) return undefined;
 
@@ -729,9 +729,9 @@ export function parseToken(raw: string): ParsedToken | undefined {
   }
 }
 
-/** Extract scope strings from a JWT payload (implementation detail). */
+/** Извлечь строки scope из полезной нагрузки JWT (деталь реализации). */
 function extractScopes(payload: Record<string, unknown>): string[] {
-  // The original used `ss(payload)` – likely reads a `scope` or `scopes` claim.
+  // В оригинале использовалась `ss(payload)` – вероятно, читает claim `scope` или `scopes`.
   const raw = payload.scope ?? payload.scopes;
   if (typeof raw === "string") return raw.split(" ");
   if (Array.isArray(raw)) return raw.map(String);
@@ -739,11 +739,11 @@ function extractScopes(payload: Record<string, unknown>): string[] {
 }
 
 // ---------------------------------------------------------------------------
-// Obfuscation helpers (for privacy display)
+// Вспомогательные функции маскирования (для отображения с защитой приватности)
 // ---------------------------------------------------------------------------
 
 /**
- * Mask an email address for display, e.g. "j***n@example.com".
+ * Замаскировать email-адрес для отображения, например "j***n@example.com".
  */
 export function maskEmail(email: string): string {
   if (!email || !email.includes("@")) return email;
@@ -756,7 +756,7 @@ export function maskEmail(email: string): string {
 }
 
 /**
- * Mask a phone number for display, e.g. "+7 9** *** **45".
+ * Замаскировать номер телефона для отображения, например "+7 9** *** **45".
  */
 export function maskPhone(phone: string): string {
   if (!phone || phone.length < 9) return phone;
@@ -766,10 +766,10 @@ export function maskPhone(phone: string): string {
 }
 
 // ---------------------------------------------------------------------------
-// Supplier mapping helpers
+// Вспомогательные функции маппинга поставщиков
 // ---------------------------------------------------------------------------
 
-/** Map a supplier entity to the auth-sync wire format. */
+/** Преобразовать сущность поставщика в формат передачи для auth-sync. */
 export function mapSupplierToSyncPayload(supplier: {
   id: string;
   name: string;
@@ -782,7 +782,7 @@ export function mapSupplierToSyncPayload(supplier: {
   };
 }
 
-/** Map a user entity to the auth-sync wire format. */
+/** Преобразовать сущность пользователя в формат передачи для auth-sync. */
 export function mapUserToSyncPayload(
   user: {
     id: string;
@@ -805,8 +805,8 @@ export function mapUserToSyncPayload(
 }
 
 /**
- * Find a supplier by UUID in a supplier list.
- * Throws if not found.
+ * Найти поставщика по UUID в списке поставщиков.
+ * Выбрасывает исключение, если не найден.
  */
 export function findSupplierByUuid(
   uuid: string,

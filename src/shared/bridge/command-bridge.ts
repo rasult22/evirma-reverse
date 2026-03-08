@@ -1,46 +1,46 @@
 /**
- * Chrome extension messaging bridge.
+ * Мост сообщений Chrome-расширения.
  *
- * Provides a typed RPC-style abstraction over `chrome.runtime.sendMessage` /
- * `chrome.runtime.onMessage` so that content-scripts, the background
- * service-worker, and the popup can call each other with named commands,
- * typed arguments, and proper abort/cancellation support.
+ * Предоставляет типизированную RPC-абстракцию над `chrome.runtime.sendMessage` /
+ * `chrome.runtime.onMessage`, позволяя content-скриптам, background
+ * service-worker и popup вызывать друг друга с именованными командами,
+ * типизированными аргументами и полноценной поддержкой отмены (abort).
  *
- * Two bridge flavours exist:
+ * Существует два варианта моста:
  *
  * 1. **CommandBridge** (`createCommandBridge` / `getCommandBridge`) --
- *    direct two-way messaging between any two contexts that share the
- *    same extension runtime.
+ *    прямой двусторонний обмен сообщениями между любыми двумя контекстами,
+ *    разделяющими один runtime расширения.
  *
  * 2. **OriginTabCommandBridge** (`createOriginTabBridge` / `getOriginTabBridge`)
- *    -- a three-hop relay: *content-script A* -> *background* ->
- *    *content-script B* (matched by origin URL).  The background acts as a
- *    transparent "transmitter" between the two content-scripts.
+ *    -- трёхзвенный ретранслятор: *content-script A* -> *background* ->
+ *    *content-script B* (совпадающий по origin URL). Background выступает
+ *    прозрачным «передатчиком» между двумя content-скриптами.
  */
 
 // ---------------------------------------------------------------------------
-// Constants & Enums
+// Константы и перечисления
 // ---------------------------------------------------------------------------
 
-/** Direction / intent of a message flowing through the bridge. */
+/** Направление / намерение сообщения, проходящего через мост. */
 export enum MessageType {
-  /** A command invocation (request). */
+  /** Вызов команды (запрос). */
   Emit = "emit",
-  /** An abort notification for a previously-sent request. */
+  /** Уведомление об отмене ранее отправленного запроса. */
   Abort = "abort",
 }
 
-/** Status code carried in a bridge response. */
+/** Код статуса в ответе моста. */
 export enum ResponseStatus {
   Success = 0,
   Error = 1,
 }
 
 // ---------------------------------------------------------------------------
-// Internal types
+// Внутренние типы
 // ---------------------------------------------------------------------------
 
-/** Shape of a message sent through `chrome.runtime.sendMessage`. */
+/** Форма сообщения, отправляемого через `chrome.runtime.sendMessage`. */
 interface BridgeMessage {
   source: string;
   type: MessageType;
@@ -48,7 +48,7 @@ interface BridgeMessage {
   args?: unknown;
   options?: BridgeMessageOptions;
   receive?: boolean;
-  /** Only present for `Abort` messages. */
+  /** Присутствует только в сообщениях типа `Abort`. */
   signalId?: string;
 }
 
@@ -65,7 +65,7 @@ interface BridgeResponse {
   data: unknown;
 }
 
-/** A serialised `Error` that can be sent over the message channel. */
+/** Сериализованная `Error`, которую можно передать через канал сообщений. */
 interface SerializedError {
   name: string;
   message: string;
@@ -75,7 +75,7 @@ interface SerializedError {
 }
 
 // ---------------------------------------------------------------------------
-// Public option types used by callers
+// Публичные типы опций для вызывающего кода
 // ---------------------------------------------------------------------------
 
 export interface CommandExecOptions {
@@ -97,14 +97,14 @@ export type CommandHandler<TArgs = unknown, TResult = unknown> = (
 ) => TResult | Promise<TResult>;
 
 // ---------------------------------------------------------------------------
-// Bridge interfaces  (returned by the factory functions)
+// Интерфейсы моста  (возвращаются фабричными функциями)
 // ---------------------------------------------------------------------------
 
 export interface CommandBridge {
   /**
-   * Send a command and wait for a response.
+   * Отправить команду и дождаться ответа.
    *
-   * @returns The result produced by the remote handler.
+   * @returns Результат, возвращённый удалённым обработчиком.
    */
   exec: <T = unknown>(
     command: string,
@@ -113,7 +113,7 @@ export interface CommandBridge {
   ) => Promise<T>;
 
   /**
-   * Send a command without waiting for a response (fire-and-forget).
+   * Отправить команду без ожидания ответа (fire-and-forget).
    */
   post: (
     command: string,
@@ -122,7 +122,7 @@ export interface CommandBridge {
   ) => Promise<void>;
 
   /**
-   * Register a handler that will be invoked when the given command arrives.
+   * Зарегистрировать обработчик, вызываемый при получении указанной команды.
    */
   handle: <TArgs = unknown, TResult = unknown>(
     command: string,
@@ -132,8 +132,8 @@ export interface CommandBridge {
 
 export interface OriginTabBridge {
   /**
-   * (Content-script side) Send a command to a content-script running on
-   * the tab matched by `options.origin`, relayed through the background.
+   * (Сторона content-script) Отправить команду content-скрипту, запущенному
+   * во вкладке, совпадающей по `options.origin`, через ретрансляцию в background.
    */
   exec: <T = unknown>(
     command: string,
@@ -142,7 +142,7 @@ export interface OriginTabBridge {
   ) => Promise<T>;
 
   /**
-   * (Content-script side) Fire-and-forget variant of {@link exec}.
+   * (Сторона content-script) Вариант {@link exec} без ожидания ответа (fire-and-forget).
    */
   post: (
     command: string,
@@ -151,8 +151,8 @@ export interface OriginTabBridge {
   ) => Promise<void>;
 
   /**
-   * (Content-script side) Register a handler for commands relayed from
-   * other tabs through the background.
+   * (Сторона content-script) Зарегистрировать обработчик команд,
+   * ретранслируемых из других вкладок через background.
    */
   handle: <TArgs = unknown, TResult = unknown>(
     command: string,
@@ -160,28 +160,28 @@ export interface OriginTabBridge {
   ) => void;
 
   /**
-   * (Background side) Start the relay listener that forwards messages
-   * between content-scripts.  Must be called once from the background
-   * service-worker.
+   * (Сторона background) Запустить слушатель-ретранслятор, пересылающий
+   * сообщения между content-скриптами. Должен вызываться один раз из
+   * background service-worker.
    */
   transmitter: () => void;
 }
 
 // ---------------------------------------------------------------------------
-// Environment helpers
+// Вспомогательные функции для определения окружения
 // ---------------------------------------------------------------------------
 
-/** `true` when running inside the background service-worker. */
+/** `true`, если код выполняется внутри background service-worker. */
 const isBackground: boolean = typeof window === "undefined";
 
-/** Throws if called from a content-script (i.e. not background). */
+/** Выбрасывает исключение, если вызвана из content-скрипта (т.е. не из background). */
 function assertBackground(): void {
   if (!isBackground) {
     throw new Error("Allow only in background-script context");
   }
 }
 
-/** Throws if called from the background (i.e. not a content-script). */
+/** Выбрасывает исключение, если вызвана из background (т.е. не из content-скрипта). */
 function assertContentScript(): void {
   if (isBackground) {
     throw new Error("Allow only in content-script context");
@@ -189,10 +189,10 @@ function assertContentScript(): void {
 }
 
 // ---------------------------------------------------------------------------
-// Error classes
+// Классы ошибок
 // ---------------------------------------------------------------------------
 
-/** Base error for all bridge failures. */
+/** Базовая ошибка для всех сбоев моста. */
 export class CommandBridgeError extends Error {
   override name = "CommandBridgeError";
 
@@ -205,7 +205,7 @@ export class CommandBridgeError extends Error {
   }
 }
 
-/** The message channel was closed before the handler could respond. */
+/** Канал сообщений был закрыт до того, как обработчик успел ответить. */
 export class CommandBridgeChannelCloseError extends CommandBridgeError {
   override name = "CommandBridgeChannelCloseError";
 
@@ -217,7 +217,7 @@ export class CommandBridgeChannelCloseError extends CommandBridgeError {
   }
 }
 
-/** The extension context was invalidated (e.g. after an update). */
+/** Контекст расширения стал недействительным (например, после обновления). */
 export class CommandBridgeContextLostError extends CommandBridgeError {
   override name = "CommandBridgeContextLostError";
 
@@ -230,7 +230,7 @@ export class CommandBridgeContextLostError extends CommandBridgeError {
 }
 
 // ---------------------------------------------------------------------------
-// Error detection helpers (used internally & exported for retry logic)
+// Вспомогательные функции определения ошибок (используются внутри и экспортируются для логики повторных попыток)
 // ---------------------------------------------------------------------------
 
 function hasMessage(value: unknown): value is { message: string } {
@@ -242,7 +242,7 @@ function hasMessage(value: unknown): value is { message: string } {
   );
 }
 
-/** Does the error look like a "channel closed" Chrome runtime error? */
+/** Является ли ошибка ошибкой Chrome runtime вида «channel closed»? */
 export function isChannelCloseError(error: unknown): boolean {
   return (
     hasMessage(error) &&
@@ -252,7 +252,7 @@ export function isChannelCloseError(error: unknown): boolean {
   );
 }
 
-/** Does the error look like an "Extension context invalidated" runtime error? */
+/** Является ли ошибка ошибкой runtime вида «Extension context invalidated»? */
 export function isContextLostError(error: unknown): boolean {
   return (
     hasMessage(error) &&
@@ -261,7 +261,7 @@ export function isContextLostError(error: unknown): boolean {
 }
 
 // ---------------------------------------------------------------------------
-// Error serialisation  (errors cannot be sent over chrome.runtime as-is)
+// Сериализация ошибок  (ошибки нельзя передавать через chrome.runtime в исходном виде)
 // ---------------------------------------------------------------------------
 
 function isSerializedError(value: unknown): value is SerializedError {
@@ -274,8 +274,8 @@ function isSerializedError(value: unknown): value is SerializedError {
 }
 
 /**
- * Serialise an `Error` (and its full `.cause` chain) into a plain object
- * that can safely travel through `chrome.runtime.sendMessage`.
+ * Сериализует `Error` (и всю цепочку `.cause`) в простой объект,
+ * который можно безопасно передать через `chrome.runtime.sendMessage`.
  */
 export function serializeError(error: Error): SerializedError {
   const stack: Error[] = [error];
@@ -298,7 +298,7 @@ export function serializeError(error: Error): SerializedError {
       pendingLinks.push({ parent: serialized, key: "cause" });
     }
 
-    // Wire up the first pending link that still lacks a value.
+    // Связываем первую ожидающую ссылку, у которой ещё нет значения.
     if (pendingLinks.length > 0 && !serialized.cause) {
       const link = pendingLinks.shift()!;
       link.parent[link.key] = serialized;
@@ -309,12 +309,12 @@ export function serializeError(error: Error): SerializedError {
     }
   }
 
-  throw new Error("Unexpected state in serialization logic.");
+  throw new Error("Неожиданное состояние в логике сериализации.");
 }
 
 /**
- * Reconstruct an `Error` (and its `.cause` chain) from a
- * {@link SerializedError} produced by {@link serializeError}.
+ * Восстанавливает `Error` (и цепочку `.cause`) из {@link SerializedError},
+ * созданного функцией {@link serializeError}.
  */
 export function deserializeError(serialized: SerializedError): Error {
   const queue: Array<{
@@ -343,21 +343,21 @@ export function deserializeError(serialized: SerializedError): Error {
 }
 
 // ---------------------------------------------------------------------------
-// Abort-signal management  (request-scoped, keyed by signalId)
+// Управление сигналами отмены  (в рамках запроса, ключ — signalId)
 // ---------------------------------------------------------------------------
 
 /**
- * Maps a random signal-ID to an `AbortController` so that a remote
- * `Abort` message can cancel the local work.
+ * Сопоставляет случайный signal-ID с `AbortController`, чтобы входящее
+ * удалённое сообщение `Abort` могло отменить локальную работу.
  */
 const remoteSignalControllers = new Map<string, AbortController>();
 
 /**
- * Register an external `AbortSignal` for a new request.
+ * Регистрирует внешний `AbortSignal` для нового запроса.
  *
- * Returns a unique `signalId` that the remote side can reference when it
- * wants to abort this request.  If `signal` is already aborted an error is
- * thrown immediately (standard `AbortSignal` contract).
+ * Возвращает уникальный `signalId`, который удалённая сторона может
+ * использовать при отмене этого запроса. Если `signal` уже отменён,
+ * немедленно выбрасывается ошибка (стандартный контракт `AbortSignal`).
  */
 function registerAbortSignal(
   signal: AbortSignal | undefined,
@@ -366,8 +366,8 @@ function registerAbortSignal(
   if (!signal) return undefined;
   signal.throwIfAborted();
   const signalId = globalThis.crypto.randomUUID();
-  // Store mapping so the WeakMap in the original code isn't needed -- we
-  // use the strong map `remoteSignalControllers` for the receiving side.
+  // Сохраняем соответствие, чтобы не нужно было использовать WeakMap из оригинального
+  // кода — для принимающей стороны используем строгий Map `remoteSignalControllers`.
   const controllerMap = new WeakMap<AbortSignal, string>();
   controllerMap.set(signal, signalId);
   if (onAbort) {
@@ -377,9 +377,9 @@ function registerAbortSignal(
 }
 
 /**
- * Get (or lazily create) an `AbortSignal` that corresponds to an incoming
- * `signalId`.  The signal is aborted when the remote side sends an
- * `Abort` message with the same ID.
+ * Получает (или лениво создаёт) `AbortSignal`, соответствующий входящему
+ * `signalId`. Сигнал отменяется, когда удалённая сторона отправляет
+ * сообщение `Abort` с тем же ID.
  */
 function getOrCreateRemoteSignal(
   signalId: string | undefined,
@@ -393,7 +393,7 @@ function getOrCreateRemoteSignal(
   return controller.signal;
 }
 
-/** Clean up the abort controller for a completed request. */
+/** Удаляет abort-контроллер для завершённого запроса. */
 function cleanupRemoteSignal(signalId: string | undefined): void {
   if (signalId) {
     remoteSignalControllers.delete(signalId);
@@ -401,8 +401,8 @@ function cleanupRemoteSignal(signalId: string | undefined): void {
 }
 
 /**
- * Merge multiple optional `AbortSignal`s into one (same helper used
- * in the HTTP client, duplicated here to keep the module self-contained).
+ * Объединяет несколько опциональных `AbortSignal` в один (тот же хелпер
+ * используется в HTTP-клиенте, продублирован здесь для самодостаточности модуля).
  */
 function mergeSignals(
   ...signals: Array<AbortSignal | undefined>
@@ -416,12 +416,12 @@ function mergeSignals(
 }
 
 // ---------------------------------------------------------------------------
-// Tab-scoped abort signals  (background only -- tied to tab lifetime)
+// Сигналы отмены, привязанные к вкладке  (только background — привязаны к времени жизни вкладки)
 // ---------------------------------------------------------------------------
 
 const tabSignalControllers = new Map<number, AbortController>();
 
-/** Get (or create) an abort signal scoped to a specific tab. */
+/** Получает (или создаёт) abort-сигнал, привязанный к конкретной вкладке. */
 function getOrCreateTabSignal(
   tabId: number | undefined,
 ): AbortSignal | undefined {
@@ -434,7 +434,7 @@ function getOrCreateTabSignal(
   return controller.signal;
 }
 
-/** Abort all in-flight requests for a tab that was closed. */
+/** Отменяет все активные запросы для закрытой вкладки. */
 function onTabRemoved(tabId: number): void {
   const controller = tabSignalControllers.get(tabId);
   if (controller) {
@@ -443,7 +443,7 @@ function onTabRemoved(tabId: number): void {
   }
 }
 
-/** Abort all in-flight requests when a tab navigates away (status = loading). */
+/** Отменяет все активные запросы при навигации вкладки (status = loading). */
 function onTabUpdated(
   tabId: number,
   changeInfo: chrome.tabs.TabChangeInfo,
@@ -454,12 +454,12 @@ function onTabUpdated(
 }
 
 // ---------------------------------------------------------------------------
-// Abort listener  (handles incoming "Abort" messages)
+// Слушатель отмены  (обрабатывает входящие сообщения «Abort»)
 // ---------------------------------------------------------------------------
 
 /**
- * Build a `chrome.runtime.onMessage` listener that reacts to `Abort`
- * messages by aborting the corresponding local signal.
+ * Создаёт слушатель `chrome.runtime.onMessage`, реагирующий на сообщения
+ * `Abort` путём отмены соответствующего локального сигнала.
  */
 function createAbortListener(
   bridgeSource: string,
@@ -478,7 +478,7 @@ function createAbortListener(
 }
 
 // ---------------------------------------------------------------------------
-// Command handler listener factory
+// Фабрика слушателей обработчиков команд
 // ---------------------------------------------------------------------------
 
 interface HandlerListenerConfig {
@@ -489,8 +489,8 @@ interface HandlerListenerConfig {
 }
 
 /**
- * Build a `chrome.runtime.onMessage` listener that dispatches a single
- * named command to the provided handler function.
+ * Создаёт слушатель `chrome.runtime.onMessage`, который диспетчеризует
+ * одну именованную команду в переданную функцию-обработчик.
  */
 function createCommandListener(
   config: HandlerListenerConfig,
@@ -508,8 +508,8 @@ function createCommandListener(
 
     if (message.command !== command) return false;
 
-    // Build a merged abort signal from (a) the remote signalId and
-    // (b) the tab-scoped signal (background only).
+    // Формируем объединённый abort-сигнал из (a) удалённого signalId и
+    // (b) сигнала, привязанного к вкладке (только для background).
     const tabSignal = isBg
       ? getOrCreateTabSignal(sender.tab?.id)
       : undefined;
@@ -543,24 +543,24 @@ function createCommandListener(
       }
     })();
 
-    // Return `true` to keep the message channel open for the async response,
-    // but only if the caller expects a reply.
+    // Возвращаем `true`, чтобы держать канал сообщений открытым для асинхронного ответа,
+    // но только если вызывающая сторона ожидает ответ.
     return message.receive as boolean | undefined;
   };
 }
 
 // ---------------------------------------------------------------------------
-// CommandBridge factory
+// Фабрика CommandBridge
 // ---------------------------------------------------------------------------
 
 /**
- * Create a new {@link CommandBridge} bound to the given source identifier.
+ * Создаёт новый {@link CommandBridge}, привязанный к указанному идентификатору источника.
  *
- * Every message sent by this bridge carries `source` so that listeners on
- * the other side can filter for it.
+ * Каждое сообщение, отправленное этим мостом, содержит `source`,
+ * чтобы слушатели на другой стороне могли его фильтровать.
  */
 function createCommandBridge(source: string): CommandBridge {
-  // -- Low-level send -------------------------------------------------------
+  // -- Низкоуровневая отправка -------------------------------------------------------
 
   const sendMessage = async ({
     command,
@@ -618,7 +618,7 @@ function createCommandBridge(source: string): CommandBridge {
     }
   };
 
-  // -- Public API -----------------------------------------------------------
+  // -- Публичный API -----------------------------------------------------------
 
   const exec = async <T = unknown>(
     command: string,
@@ -649,7 +649,7 @@ function createCommandBridge(source: string): CommandBridge {
     );
   };
 
-  // -- Register global abort listener & tab lifecycle listeners -------------
+  // -- Регистрация глобального слушателя отмены и слушателей жизненного цикла вкладок -------------
 
   const abortListener = createAbortListener(source);
   if (!chrome.runtime.onMessage.hasListener(abortListener)) {
@@ -669,14 +669,14 @@ function createCommandBridge(source: string): CommandBridge {
 }
 
 // ---------------------------------------------------------------------------
-// CommandBridge singleton cache
+// Кэш синглтонов CommandBridge
 // ---------------------------------------------------------------------------
 
 const commandBridgeCache = new Map<string, CommandBridge>();
 
 /**
- * Retrieve (or lazily create) a {@link CommandBridge} singleton identified
- * by `name`.
+ * Получает (или лениво создаёт) синглтон {@link CommandBridge},
+ * идентифицируемый по `name`.
  */
 export function getCommandBridge(
   name = "background-command-bridge",
@@ -690,12 +690,12 @@ export function getCommandBridge(
 }
 
 // ---------------------------------------------------------------------------
-// Tab-ping & tab-finding helpers  (background only)
+// Вспомогательные функции пинга и поиска вкладок  (только background)
 // ---------------------------------------------------------------------------
 
 /**
- * Ping a tab to check whether it has a live content-script that can
- * respond to bridge messages.
+ * Пингует вкладку, чтобы проверить наличие живого content-скрипта,
+ * способного отвечать на сообщения моста.
  */
 async function isTabAlive(
   tab: chrome.tabs.Tab,
@@ -713,9 +713,9 @@ async function isTabAlive(
 }
 
 /**
- * Wait (with polling) for a tab to become responsive.
+ * Ожидает (с опросом) готовности вкладки к ответу.
  *
- * Rejects after 15 seconds if the tab never answers a ping.
+ * Отклоняет промис через 15 секунд, если вкладка так и не ответила на пинг.
  */
 function waitForTabReady(
   tab: chrome.tabs.Tab,
@@ -736,7 +736,7 @@ function waitForTabReady(
       clearTimeout(timeout);
       reject(
         new Error(
-          "The tab opened, but we couldn't wait for it to finish loading",
+          "Вкладка открылась, но дождаться окончания её загрузки не удалось",
         ),
       );
     }, 15_000);
@@ -744,8 +744,8 @@ function waitForTabReady(
 }
 
 /**
- * Filter an array of tabs, keeping only those whose content-script is
- * alive and responding.
+ * Фильтрует массив вкладок, оставляя только те, чей content-скрипт
+ * жив и отвечает на запросы.
  */
 async function filterAliveTabs(
   tabs: chrome.tabs.Tab[],
@@ -760,8 +760,8 @@ async function filterAliveTabs(
 }
 
 /**
- * Find (or create) a tab whose URL matches the given origin, reload it if
- * necessary, and wait until its content-script is responsive.
+ * Находит (или создаёт) вкладку, URL которой совпадает с указанным origin,
+ * при необходимости перезагружает её и ждёт, пока content-скрипт не станет активным.
  */
 async function findOrCreateTabForOrigin(
   originUrl: string,
@@ -770,7 +770,7 @@ async function findOrCreateTabForOrigin(
   const urlPattern = `${originUrl}/*`;
   let tab: chrome.tabs.Tab | undefined;
 
-  // 1. Try fully-loaded, alive tabs first.
+  // 1. Сначала ищем полностью загруженные и живые вкладки.
   let candidates = await chrome.tabs.query({
     url: urlPattern,
     status: "complete",
@@ -779,7 +779,7 @@ async function findOrCreateTabForOrigin(
   tab = candidates[0];
   if (tab) return tab;
 
-  // 2. Try complete-but-inactive tabs, or unloaded (discarded) tabs.
+  // 2. Пробуем загруженные, но неактивные вкладки, или выгруженные (discarded).
   candidates = await chrome.tabs.query({
     url: urlPattern,
     status: "complete",
@@ -799,15 +799,15 @@ async function findOrCreateTabForOrigin(
     return tab;
   }
 
-  // 3. Open a brand-new background tab.
+  // 3. Открываем совершенно новую фоновую вкладку.
   tab = await chrome.tabs.create({ url: originUrl, active: false });
   await waitForTabReady(tab, bridge);
   return tab;
 }
 
 /**
- * De-duplicated version of {@link findOrCreateTabForOrigin} -- concurrent
- * requests for the same origin share the same in-flight promise.
+ * Дедуплицированная версия {@link findOrCreateTabForOrigin} -- конкурентные
+ * запросы для одного и того же origin разделяют единственный активный промис.
  */
 const pendingTabLookups = new Map<string, Promise<chrome.tabs.Tab>>();
 
@@ -826,10 +826,10 @@ async function getTabForOrigin(
 }
 
 // ---------------------------------------------------------------------------
-// Helpers shared by the origin-tab bridge
+// Общие вспомогательные функции для origin-tab-моста
 // ---------------------------------------------------------------------------
 
-/** Guard: a content-script must not send a command to itself. */
+/** Защита: content-скрипт не должен отправлять команду самому себе. */
 function assertDifferentOrigin(
   command: string,
   targetOrigin: string,
@@ -839,7 +839,7 @@ function assertDifferentOrigin(
   }
 }
 
-/** Generic async retry helper. */
+/** Универсальный хелпер асинхронных повторных попыток. */
 async function retryAsync<T>(
   fn: () => Promise<T>,
   options?: {
@@ -868,17 +868,17 @@ async function retryAsync<T>(
 }
 
 // ---------------------------------------------------------------------------
-// OriginTabBridge factory
+// Фабрика OriginTabBridge
 // ---------------------------------------------------------------------------
 
 /**
- * Create an {@link OriginTabBridge} that relays commands between
- * content-scripts running on different tabs via the background.
+ * Создаёт {@link OriginTabBridge}, ретранслирующий команды между
+ * content-скриптами, запущенными в разных вкладках, через background.
  */
 function createOriginTabBridge(name: string): OriginTabBridge {
   const bridge = getCommandBridge(name);
 
-  // -- Content-script side --------------------------------------------------
+  // -- Сторона content-script --------------------------------------------------
 
   const exec = async <T = unknown>(
     command: string,
@@ -914,7 +914,7 @@ function createOriginTabBridge(name: string): OriginTabBridge {
     );
   };
 
-  // -- Background side (transmitter) ----------------------------------------
+  // -- Сторона background (передатчик) ----------------------------------------
 
   const transmitter = (): void => {
     assertBackground();
@@ -950,7 +950,7 @@ function createOriginTabBridge(name: string): OriginTabBridge {
     );
   };
 
-  // -- Universal: every bridge context answers "ping" -----------------------
+  // -- Универсально: каждый контекст моста отвечает на «ping» -----------------------
 
   bridge.handle("ping", () => "pong");
 
@@ -958,14 +958,14 @@ function createOriginTabBridge(name: string): OriginTabBridge {
 }
 
 // ---------------------------------------------------------------------------
-// OriginTabBridge singleton cache
+// Кэш синглтонов OriginTabBridge
 // ---------------------------------------------------------------------------
 
 const originTabBridgeCache = new Map<string, OriginTabBridge>();
 
 /**
- * Retrieve (or lazily create) an {@link OriginTabBridge} singleton
- * identified by `name`.
+ * Получает (или лениво создаёт) синглтон {@link OriginTabBridge},
+ * идентифицируемый по `name`.
  */
 export function getOriginTabBridge(
   name = "origin-tab-command-bridge",
@@ -979,25 +979,25 @@ export function getOriginTabBridge(
 }
 
 // ---------------------------------------------------------------------------
-// Pre-built singleton instances  (mirror the original exports)
+// Готовые экземпляры синглтонов  (воспроизводят оригинальные экспорты)
 // ---------------------------------------------------------------------------
 
 /**
- * Bridge used by the request adapter to relay HTTP requests from
- * content-scripts to the background service-worker.
+ * Мост, используемый адаптером запросов для ретрансляции HTTP-запросов
+ * из content-скриптов в background service-worker.
  */
 export const requestAdapterBackgroundBridge: CommandBridge =
   getCommandBridge("request-adapter-background");
 
 /**
- * Bridge used by the request adapter to relay HTTP requests from one
- * content-script to another (through the background).
+ * Мост, используемый адаптером запросов для ретрансляции HTTP-запросов
+ * из одного content-скрипта в другой (через background).
  */
 export const requestAdapterOriginTabBridge: OriginTabBridge =
   getOriginTabBridge("request-adapter-origin-tab");
 
 /**
- * Bridge used by the background-side request queue.
+ * Мост, используемый очередью запросов на стороне background.
  */
 export const requestQueueBackgroundBridge: CommandBridge =
   getCommandBridge("request-queue-background-script");

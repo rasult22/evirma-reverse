@@ -1,11 +1,11 @@
 /**
- * Response parser utilities for handling API responses from Wildberries.
+ * Утилиты парсера ответов для обработки API-ответов от Wildberries.
  *
- * Provides content-type aware parsing of fetch Response objects,
- * supporting JSON, text, blob, arrayBuffer, formData, and streaming.
+ * Обеспечивает разбор объектов fetch Response с учётом content-type,
+ * поддерживая JSON, text, blob, arrayBuffer, formData и потоковую передачу.
  */
 
-/** Supported response body formats that can be requested explicitly. */
+/** Поддерживаемые форматы тела ответа, которые можно запросить явно. */
 export type ResponseType =
   | "arrayBuffer"
   | "blob"
@@ -15,11 +15,11 @@ export type ResponseType =
   | "text";
 
 /**
- * Parse a Response body using the explicitly requested format.
+ * Разобрать тело Response в явно запрошенном формате.
  *
- * @param response - The fetch Response to read from.
- * @param type     - The desired body format.
- * @returns The parsed body in the requested format.
+ * @param response - Fetch Response, из которого производится чтение.
+ * @param type     - Желаемый формат тела.
+ * @returns Разобранное тело в запрошенном формате.
  */
 async function parseResponseAs(
   response: Response,
@@ -42,16 +42,16 @@ async function parseResponseAs(
 }
 
 /**
- * Auto-detect the body format from the response's `Content-Type` header and
- * parse accordingly.
+ * Автоматически определить формат тела из заголовка `Content-Type` ответа
+ * и разобрать соответствующим образом.
  *
- * - `text/*`                        -> parsed as text
- * - `application/json`              -> parsed as JSON
- * - `application/problem+json`      -> parsed as JSON (RFC 7807 error responses)
- * - anything else / missing header  -> parsed as text (safe fallback)
+ * - `text/*`                        -> разбирается как текст
+ * - `application/json`              -> разбирается как JSON
+ * - `application/problem+json`      -> разбирается как JSON (ответы с ошибками по RFC 7807)
+ * - всё остальное / отсутствие заголовка -> разбирается как текст (безопасный запасной вариант)
  *
- * @param response - The fetch Response to read from.
- * @returns The parsed body.
+ * @param response - Fetch Response, из которого производится чтение.
+ * @returns Разобранное тело.
  */
 async function parseResponseByContentType(
   response: Response,
@@ -75,21 +75,21 @@ async function parseResponseByContentType(
 }
 
 /**
- * Parse the body of a fetch Response.
+ * Разобрать тело fetch Response.
  *
- * When an explicit `responseType` is provided the body is parsed in that
- * format.  If parsing in the requested format fails, the function falls back
- * to automatic content-type detection.
+ * Если передан явный `responseType`, тело разбирается в этом формате. При сбое
+ * разбора в запрошенном формате функция откатывается к автоматическому определению
+ * по content-type.
  *
- * When no `responseType` is given, the content-type header is inspected to
- * determine the most appropriate parser automatically.
+ * Если `responseType` не задан, заголовок content-type анализируется для
+ * автоматического выбора наиболее подходящего парсера.
  *
- * The original Response is never consumed — a `.clone()` is used for every
- * read attempt so the caller can still access the Response afterwards.
+ * Исходный Response никогда не потребляется — для каждой попытки чтения
+ * используется `.clone()`, чтобы вызывающая сторона могла обратиться к Response после.
  *
- * @param response     - The fetch Response to parse.
- * @param responseType - Optional explicit format to parse the body as.
- * @returns The parsed response body.
+ * @param response     - Fetch Response для разбора.
+ * @param responseType - Необязательный явный формат разбора тела.
+ * @returns Разобранное тело ответа.
  */
 export async function parseResponse(
   response: Response,
